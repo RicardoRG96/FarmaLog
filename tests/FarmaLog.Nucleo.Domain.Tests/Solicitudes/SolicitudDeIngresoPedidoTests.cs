@@ -42,7 +42,8 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         private static SolicitudDeIngresoPedido RehidratarSolicitud(
             EstadoSolicitud estado,
             IReadOnlyCollection<string>? motivos = null,
-            Guid? id = null)
+            Guid? id = null,
+            string? numeroPedidoD365 = null)
             => SolicitudDeIngresoPedido.Rehidratar(
                 id ?? Guid.Parse("11111111-1111-1111-1111-111111111111"),
                 CodigoLaboratorio.Create("23"),
@@ -58,7 +59,8 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 null,
                 false,
                 estado,
-                motivos ?? []);
+                motivos ?? [],
+                numeroPedidoD365);
 
         private static IReadOnlyCollection<LineaSolicitud> CrearLineas(int cantidad) =>
             Enumerable.Range(1, cantidad)
@@ -789,6 +791,18 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             Assert.ThrowsExactly<SolicitudYaResueltaException>(() =>
                 solicitud.Aceptar("PV-0000000001"));
             Assert.IsNull(solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_ShouldPreserveNumeroPedidoD365_When_IsRehidratada()
+        {
+            //Act
+            SolicitudDeIngresoPedido solicitud = RehidratarSolicitud(
+                estado: EstadoSolicitud.Aceptada,
+                numeroPedidoD365: "PV-0000000001");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
         }
     }
 }

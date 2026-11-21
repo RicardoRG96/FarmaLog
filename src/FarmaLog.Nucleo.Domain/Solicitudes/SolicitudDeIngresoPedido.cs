@@ -49,7 +49,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             string? ordenCompra,
             bool urgencia,
             EstadoSolicitud estado,
-            IReadOnlyCollection<string> motivosDeRechazo)
+            IReadOnlyCollection<string> motivosDeRechazo,
+            string? numeroPedidoD365)
         {
             Id = id;
             CodigoLaboratorio = codigoLaboratorio;
@@ -66,6 +67,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             Urgencia = urgencia;
             Estado = estado;
             _motivosDeRechazo.AddRange(motivosDeRechazo);
+            NumeroPedidoD365 = numeroPedidoD365;
         }
 
         public static SolicitudDeIngresoPedido Create(
@@ -134,7 +136,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
                 ordenCompra,
                 urgencia,
                 EstadoSolicitud.Recibida,
-                []);
+                [],
+                null);
 
             solicitud._domainEvents.Add(
                 new SolicitudDeIngresoRegistrada(
@@ -186,7 +189,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             string? ordenCompra,
             bool urgencia,
             EstadoSolicitud estado,
-            IReadOnlyCollection<string> motivosDeRechazo)
+            IReadOnlyCollection<string> motivosDeRechazo,
+            string? numeroPedidoD365)
             => new(
                 id,
                 codigoLaboratorio,
@@ -202,7 +206,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
                 ordenCompra,
                 urgencia,
                 estado,
-                motivosDeRechazo);
+                motivosDeRechazo,
+                numeroPedidoD365);
 
         public void Aceptar(string numeroPedidoD365)
         {
