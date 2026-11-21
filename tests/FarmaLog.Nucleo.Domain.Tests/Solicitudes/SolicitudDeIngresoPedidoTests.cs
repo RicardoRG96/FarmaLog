@@ -2,7 +2,6 @@
 using FarmaLog.Nucleo.Domain.Solicitudes;
 using FarmaLog.Nucleo.Domain.Solicitudes.Events;
 using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
-using Microsoft.Extensions.Time.Testing;
 
 namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 {
@@ -468,7 +467,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             SolicitudDeIngresoPedido solicitud = CrearSolicitud();
 
             //Act
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
@@ -540,10 +539,10 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         {
             //Arrange
             SolicitudDeIngresoPedido solicitud = CrearSolicitud();
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
 
             //Act
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
@@ -607,7 +606,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act +Assert
             Assert.ThrowsExactly<SolicitudYaResueltaException>(
-                () => solicitud.Aceptar());
+                () => solicitud.Aceptar("PV-0000000001"));
         }
 
         [TestMethod]
@@ -615,7 +614,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         {
             //Arrange
             SolicitudDeIngresoPedido solicitud = CrearSolicitud();
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
             IReadOnlyCollection<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -722,6 +721,19 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             SolicitudDeIngresoRegistrada registrada =
                 Assert.IsInstanceOfType<SolicitudDeIngresoRegistrada>(domainEvent);
             Assert.AreEqual(hoy, registrada.FechaEntregaSolicitada);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_RecordNumeroPedidoD365_When_AceptarIsCalled()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+
+            //Act
+            solicitud.Aceptar("PV-0000000001");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
         }
     }
 }

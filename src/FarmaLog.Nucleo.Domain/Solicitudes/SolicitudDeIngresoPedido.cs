@@ -28,6 +28,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
         public IReadOnlyCollection<string> MotivosDeRechazo => _motivosDeRechazo.AsReadOnly();
         private readonly List<IDomainEvent> _domainEvents = [];
         public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+        public string? NumeroPedidoD365 { get; private set; }
 
 #pragma warning disable CS8618 // EF Core materializa los campos por reflexión
         private SolicitudDeIngresoPedido() { }
@@ -203,7 +204,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
                 estado,
                 motivosDeRechazo);
 
-        public void Aceptar()
+        public void Aceptar(string numeroPedidoD365)
         {
             if (Estado == EstadoSolicitud.Aceptada)
             {
@@ -217,6 +218,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             }
 
             Estado = EstadoSolicitud.Aceptada;
+            NumeroPedidoD365 = numeroPedidoD365;
         }
 
         public void Rechazar(IReadOnlyCollection<string> motivos)
