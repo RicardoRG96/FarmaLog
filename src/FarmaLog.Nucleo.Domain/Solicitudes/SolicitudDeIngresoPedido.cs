@@ -234,11 +234,17 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
 
         public void Rechazar(IReadOnlyCollection<string> motivos)
         {
+            if (motivos is null || motivos.Count == 0)
+            {
+                throw new RechazoSinMotivosException(
+                    "La solicitud no puede rechazarse sin motivos de rechazo.");
+            }
+
             if (Estado == EstadoSolicitud.Rechazada)
             {
                 return;
             }
-            
+
             if (Estado == EstadoSolicitud.Aceptada)
             {
                 throw new SolicitudYaResueltaException(

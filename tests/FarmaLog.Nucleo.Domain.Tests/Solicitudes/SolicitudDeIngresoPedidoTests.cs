@@ -67,6 +67,12 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 .Select(i => LineaSolicitud.Create($"SKU-{i}", 1, "DISPONIBLE", null))
                 .ToArray();
 
+        private static IEnumerable<object?[]> MotivosAusentes =>
+        [
+            [null],
+            [Array.Empty<string>()]
+        ];
+
         [TestMethod]
         public void SolicitudDeIngresoPedido_ShouldThrow_When_EsCenabastIsTrueButDocumentoVentaCenabastIsNull()
         {
@@ -803,6 +809,32 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Assert
             Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        [DynamicData(nameof(MotivosAusentes))]
+        public void SolicitudDeIngresoPedido_ShouldThrow_When_RechazarIsCalledWithoutMotivos(
+            IReadOnlyCollection<string>? motivos)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+
+            //Act + Assert
+            Assert.ThrowsExactly<RechazoSinMotivosException>(() =>
+                solicitud.Rechazar(motivos!));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_ShouldThrow_When_RechazarIsCalledWithoutMotivosAndSolicitudHasEstadoRechazada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            string[] motivos = ["El SKU no existe en el catálogo"];
+            solicitud.Rechazar(motivos);
+
+            //Act + Assert
+            Assert.ThrowsExactly<RechazoSinMotivosException>(() =>
+                solicitud.Rechazar([]));
         }
     }
 }
