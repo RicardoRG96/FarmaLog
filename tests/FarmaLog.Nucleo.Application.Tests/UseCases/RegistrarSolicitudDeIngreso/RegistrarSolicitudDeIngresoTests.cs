@@ -9,7 +9,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarSolicitudDeIngreso
     [TestClass]
     public class RegistrarSolicitudDeIngresoTests
     {
-        private static RegistrarSolicitudDeIngresoCommand CrearComandoValido() =>
+        private static RegistrarSolicitudDeIngresoCommand CreateValidCommand() =>
             new(
                 CodigoLaboratorio: "53",
                 CuentaCliente: "53-0778903451",
@@ -28,33 +28,33 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarSolicitudDeIngreso
         public async Task RegistrarSolicitudDeIngreso_ShouldPersistSolicitudWithEstadoRecibida_When_CommandIsValid()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
-            RegistrarSolicitudDeIngresoHandler handler = new(repositorio, reloj, generador, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
 
             //Act
-            await handler.Handle(CrearComandoValido());
+            await handler.Handle(CreateValidCommand());
 
             //Assert
-            Assert.HasCount(1, repositorio.Guardadas);
-            Assert.AreEqual(EstadoSolicitud.Recibida, repositorio.Guardadas[0].Estado);
+            Assert.HasCount(1, repository.Saved);
+            Assert.AreEqual(EstadoSolicitud.Recibida, repository.Saved[0].Estado);
         }
 
         [TestMethod]
         public async Task RegistrarSolicitudDeIngreso_Should_DeliverDomainEventsToDispatcher_When_CommandIsValid()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
             Guid id = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            GeneradorDeIdentificadoresFijo generador = new(id);
+            FixedIdGenerator generator = new(id);
             DomainEventDispatcherSpy eventDispatcher = new();
-            RegistrarSolicitudDeIngresoHandler handler = new(repositorio, reloj, generador, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
 
             //Act
-            await handler.Handle(CrearComandoValido());
+            await handler.Handle(CreateValidCommand());
 
             //Assert
             IDomainEvent domainEvent = Assert.ContainsSingle(eventDispatcher.Dispatched);
@@ -67,15 +67,15 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarSolicitudDeIngreso
         public async Task RegistrarSolicitudDeIngreso_Should_DispatchEventsBeforeSave_When_CommandIsValid()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
             Guid id = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            GeneradorDeIdentificadoresFijo generador = new(id);
-            DomainEventDispatcherSpy eventDispatcher = new(repositorio);
-            RegistrarSolicitudDeIngresoHandler handler = new(repositorio, reloj, generador, eventDispatcher);
+            FixedIdGenerator generator = new(id);
+            DomainEventDispatcherSpy eventDispatcher = new(repository);
+            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
 
             //Act
-            await handler.Handle(CrearComandoValido());
+            await handler.Handle(CreateValidCommand());
 
             //Assert
             Assert.AreEqual(0, eventDispatcher.SavedCountAtDispatch);

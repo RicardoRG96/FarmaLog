@@ -13,13 +13,13 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     JsonSerializer.Deserialize<RegistrarSolicitudMessage>(body);
 
                 if (message is null || message.Lineas is null) 
-                    return MessageDestination.DescartarADeadLetter;
+                    return MessageDestination.DeadLetter;
 
                 return await messageHandler.Handle(message, ct);
             }
             catch (JsonException)
             {
-                return MessageDestination.DescartarADeadLetter;
+                return MessageDestination.DeadLetter;
             }
         }
     }

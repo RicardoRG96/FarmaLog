@@ -1,0 +1,18 @@
+﻿using FarmaLog.Nucleo.Application.Ports;
+using FarmaLog.Nucleo.Domain.Solicitudes;
+
+namespace FarmaLog.Nucleo.Application.Tests.Doubles
+{
+    public sealed class InMemorySolicitudRepository : ISolicitudRepository
+    {
+        private readonly List<SolicitudDeIngresoPedido> _saved = new();
+
+        public IReadOnlyList<SolicitudDeIngresoPedido> Saved => _saved;
+
+        public Task<SaveResult> SaveAsync(SolicitudDeIngresoPedido solicitud, CancellationToken ct = default)
+        {
+            _saved.Add(solicitud);
+            return Task.FromResult(SaveResult.Saved);
+        }
+    }
+}

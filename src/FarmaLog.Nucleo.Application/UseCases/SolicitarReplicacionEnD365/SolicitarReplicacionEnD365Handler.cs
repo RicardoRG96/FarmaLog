@@ -7,7 +7,7 @@ namespace FarmaLog.Nucleo.Application.UseCases.SolicitarReplicacionEnD365
 {
     public sealed class SolicitarReplicacionEnD365Handler : IDomainEventHandler<SolicitudDeIngresoRegistrada>
     {
-        private const string Destino = "replicar-pedido-d365";
+        private const string Destination = "replicar-pedido-d365";
         private readonly IOutbox _outbox;
 
         public SolicitarReplicacionEnD365Handler(IOutbox outbox)
@@ -20,7 +20,7 @@ namespace FarmaLog.Nucleo.Application.UseCases.SolicitarReplicacionEnD365
             ReplicarPedidoEnD365Message replicarPedidoMessage = Map(domainEvent);
 
             OutboxMessage outboxMessage = new(
-                Destination: Destino, MessageId: domainEvent.SolicitudId.ToString(), Payload: replicarPedidoMessage);
+                Destination: Destination, MessageId: domainEvent.SolicitudId.ToString(), Payload: replicarPedidoMessage);
 
             _outbox.Add(outboxMessage);
 

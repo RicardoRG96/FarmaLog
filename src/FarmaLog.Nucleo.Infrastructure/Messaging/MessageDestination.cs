@@ -2,7 +2,7 @@
 {
     public enum MessageDestination
     {
-        Completar = 1,
-        DescartarADeadLetter = 2
+        Complete = 1,
+        DeadLetter = 2
     }
 }

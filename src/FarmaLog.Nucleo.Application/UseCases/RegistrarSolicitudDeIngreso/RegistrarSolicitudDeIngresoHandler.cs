@@ -5,28 +5,28 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
 {
     public sealed class RegistrarSolicitudDeIngresoHandler
     {
-        private readonly IRepositorioDeSolicitudes _repositorio;
-        private readonly IReloj _reloj;
-        private readonly IGeneradorDeIdentificadores _generador;
+        private readonly ISolicitudRepository _repository;
+        private readonly IClock _clock;
+        private readonly IIdGenerator _generator;
         private readonly IDomainEventDispatcher _eventDispatcher;
 
         public RegistrarSolicitudDeIngresoHandler(
-            IRepositorioDeSolicitudes repositorio, 
-            IReloj reloj, 
-            IGeneradorDeIdentificadores generador,
+            ISolicitudRepository repository, 
+            IClock clock, 
+            IIdGenerator generator,
             IDomainEventDispatcher eventDispatcher)
         {
-            _repositorio = repositorio;
-            _reloj = reloj;
-            _generador = generador;
+            _repository = repository;
+            _clock = clock;
+            _generator = generator;
             _eventDispatcher = eventDispatcher;
         }
 
         public async Task Handle(RegistrarSolicitudDeIngresoCommand command)
         {
-            DateOnly hoy = _reloj.Hoy;
+            DateOnly hoy = _clock.Hoy;
 
-            Guid id = _generador.Nuevo();
+            Guid id = _generator.NewId();
 
             IReadOnlyCollection<LineaSolicitud> lineas = command.Lineas
                 .Select(x => LineaSolicitud.Create(x.Sku, x.Cantidad, x.EstadoInventario, x.Lote))
@@ -39,7 +39,7 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
                 DireccionDespacho.Create(command.DireccionDespacho),
                 TipoOrdenVenta.Create(command.TipoOrdenVenta),
                 command.EsCenabast,
-                MapearDocumentoCenabast(command.DocumentoVentaCenabast),
+                MapDocumentoCenabast(command.DocumentoVentaCenabast),
                 lineas,
                 command.Observacion,
                 command.FechaEntregaSolicitada,
@@ -50,10 +50,10 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
 
             await _eventDispatcher.DispatchAsync(solicitud.DomainEvents);
 
-            await _repositorio.Guardar(solicitud);
+            await _repository.SaveAsync(solicitud);
         }
 
-        private static DocumentoVentaCenabast? MapearDocumentoCenabast(string? valor) =>
-            valor is null ? null : DocumentoVentaCenabast.Create(valor);
+        private static DocumentoVentaCenabast? MapDocumentoCenabast(string? value) =>
+            value is null ? null : DocumentoVentaCenabast.Create(value);
     }
 }

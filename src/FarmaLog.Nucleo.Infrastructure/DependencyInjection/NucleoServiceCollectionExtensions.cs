@@ -24,10 +24,10 @@ namespace FarmaLog.Nucleo.Infrastructure.DependencyInjection
 
             // Si el host ya registró un reloj (los tests usan FakeTimeProvider), se respeta
             services.TryAddSingleton(TimeProvider.System);
-            services.AddSingleton<IReloj, RelojDelSistema>();
-            services.AddSingleton<IGeneradorDeIdentificadores, GeneradorDeIdentificadores>();
+            services.AddSingleton<IClock, SystemClock>();
+            services.AddSingleton<IIdGenerator, IdGenerator>();
 
-            services.AddScoped<IRepositorioDeSolicitudes, RepositorioDeSolicitudes>();
+            services.AddScoped<ISolicitudRepository, SolicitudRepository>();
             services.AddScoped<RegistrarSolicitudDeIngresoHandler>();
             services.AddScoped<RegistrarSolicitudMessageHandler>();
             services.AddScoped<RegistrarSolicitudMessageDispatcher>();

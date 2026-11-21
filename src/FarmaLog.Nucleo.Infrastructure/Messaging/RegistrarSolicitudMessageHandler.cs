@@ -1,5 +1,4 @@
-﻿using FarmaLog.Nucleo.Application.Ports;
-using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
+﻿using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
 using FarmaLog.Nucleo.Domain.Common;
 
 namespace FarmaLog.Nucleo.Infrastructure.Messaging
@@ -12,11 +11,11 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
             try
             {
                 await handler.Handle(Map(message));
-                return MessageDestination.Completar;
+                return MessageDestination.Complete;
             }
             catch (DomainException)
             {
-                return MessageDestination.DescartarADeadLetter;
+                return MessageDestination.DeadLetter;
             }
         }
 

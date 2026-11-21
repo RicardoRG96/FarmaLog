@@ -8,12 +8,12 @@ namespace FarmaLog.Nucleo.Worker
         IServiceScopeFactory scopeFactory,
         ILogger<RegistrarSolicitudWorker> logger) : BackgroundService
     {
-        private const string NombreDeLaCola = "registrar-solicitud-ingreso";
+        private const string QueueName = "registrar-solicitud-ingreso";
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await using ServiceBusProcessor processor = client.CreateProcessor(
-                NombreDeLaCola,
+                QueueName,
                 new ServiceBusProcessorOptions
                 {
                     AutoCompleteMessages = false,
@@ -24,7 +24,7 @@ namespace FarmaLog.Nucleo.Worker
             processor.ProcessErrorAsync += ProcesarErrorAsync;
 
             await processor.StartProcessingAsync(stoppingToken);
-            logger.LogInformation("Escuchando la cola {Cola}.", NombreDeLaCola);
+            logger.LogInformation("Escuchando la cola {Cola}.", QueueName);
 
             try
             {
@@ -44,11 +44,11 @@ namespace FarmaLog.Nucleo.Worker
             RegistrarSolicitudMessageDispatcher dispatcher =
                 scope.ServiceProvider.GetRequiredService<RegistrarSolicitudMessageDispatcher>();
 
-            MessageDestination destino;
+            MessageDestination destination;
 
             try
             {
-                destino = await dispatcher.DispatchAsync(
+                destination = await dispatcher.DispatchAsync(
                     args.Message.Body.ToString(), args.CancellationToken);
             }
             catch (Exception ex)
@@ -64,13 +64,13 @@ namespace FarmaLog.Nucleo.Worker
                 return;
             }
 
-            switch (destino)
+            switch (destination)
             {
-                case MessageDestination.Completar:
+                case MessageDestination.Complete:
                     await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                     break;
 
-                case MessageDestination.DescartarADeadLetter:
+                case MessageDestination.DeadLetter:
                     await args.DeadLetterMessageAsync(
                         args.Message,
                         "MensajeInvalido",

@@ -1,6 +1,6 @@
 # Glosario de lenguaje ubicuo
 
-Este glosario reúne los términos del negocio que usa el código de FarmaLog. Los conceptos del dominio se escriben en español, tal como los dice el negocio; el andamiaje técnico (repositorios, handlers, mappers) va en inglés. Si una palabra aparece aquí, el código la usa con este significado.
+Este glosario reúne los términos del negocio que usa el código de FarmaLog. Los conceptos del dominio se escriben en español, tal como los dice el negocio; el andamiaje técnico (repositorys, handlers, mappers) va en inglés. Si una palabra aparece aquí, el código la usa con este significado.
 
 > **Aviso de vocabulario.** En el portal real de la empresa, "Solicitud" es el lote de carga (un archivo con varios pedidos) y "Orden" es el pedido individual. En este modelo, `SolicitudDeIngresoPedido` es el pedido individual. Lo detecté con el modelo ya avanzado y decidí no renombrar. El lote como agregado está identificado y quedó fuera de alcance.
 

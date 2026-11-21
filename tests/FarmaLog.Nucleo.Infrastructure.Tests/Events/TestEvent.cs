@@ -2,5 +2,5 @@
 
 namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
 {
-    public sealed record EventoDePrueba : IDomainEvent;
+    public sealed record TestEvent : IDomainEvent;
 }

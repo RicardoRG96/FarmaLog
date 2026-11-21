@@ -13,17 +13,17 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
             //Arrange
             DomainEventHandlerSpy spy = new();
             ServiceCollection services = new();
-            services.AddSingleton<IDomainEventHandler<EventoDePrueba>>(spy);
+            services.AddSingleton<IDomainEventHandler<TestEvent>>(spy);
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             DomainEventDispatcher dispatcher = new(serviceProvider);
-            EventoDePrueba evento = new();
+            TestEvent testEvent = new();
 
             //Act
-            await dispatcher.DispatchAsync([evento], CancellationToken.None);
+            await dispatcher.DispatchAsync([testEvent], CancellationToken.None);
 
             //Assert
-            EventoDePrueba recibido = Assert.ContainsSingle(spy.Events);
-            Assert.AreSame(evento, recibido);
+            TestEvent recibido = Assert.ContainsSingle(spy.Events);
+            Assert.AreSame(testEvent, recibido);
         }
 
         [TestMethod]
@@ -33,20 +33,20 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
             DomainEventHandlerSpy firstSpy = new();
             DomainEventHandlerSpy secondSpy = new();
             ServiceCollection services = new();
-            services.AddSingleton<IDomainEventHandler<EventoDePrueba>>(firstSpy);
-            services.AddSingleton<IDomainEventHandler<EventoDePrueba>>(secondSpy);
+            services.AddSingleton<IDomainEventHandler<TestEvent>>(firstSpy);
+            services.AddSingleton<IDomainEventHandler<TestEvent>>(secondSpy);
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             DomainEventDispatcher dispatcher = new(serviceProvider);
-            EventoDePrueba evento = new();
+            TestEvent testEvent = new();
 
             //Act
-            await dispatcher.DispatchAsync([evento], CancellationToken.None);
+            await dispatcher.DispatchAsync([testEvent], CancellationToken.None);
 
             //Assert
-            EventoDePrueba receivedFirst = Assert.ContainsSingle(firstSpy.Events);
-            EventoDePrueba receivedSecond = Assert.ContainsSingle(secondSpy.Events);
-            Assert.AreSame(evento, receivedFirst);
-            Assert.AreSame(evento, receivedSecond);
+            TestEvent receivedFirst = Assert.ContainsSingle(firstSpy.Events);
+            TestEvent receivedSecond = Assert.ContainsSingle(secondSpy.Events);
+            Assert.AreSame(testEvent, receivedFirst);
+            Assert.AreSame(testEvent, receivedSecond);
         }
 
         [TestMethod]
@@ -56,10 +56,10 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
             ServiceCollection services = new();
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             DomainEventDispatcher dispatcher = new(serviceProvider);
-            EventoDePrueba evento = new();
+            TestEvent testEvent = new();
 
             //Act
-            await dispatcher.DispatchAsync([evento], CancellationToken.None);
+            await dispatcher.DispatchAsync([testEvent], CancellationToken.None);
         }
 
         [TestMethod]
@@ -68,14 +68,14 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
             //Arrange
             ThrowingDomainEventHandler throwingHandler = new();
             ServiceCollection services = new();
-            services.AddSingleton<IDomainEventHandler<EventoDePrueba>>(throwingHandler);
+            services.AddSingleton<IDomainEventHandler<TestEvent>>(throwingHandler);
             using ServiceProvider serviceProvider = services.BuildServiceProvider();
             DomainEventDispatcher dispatcher = new(serviceProvider);
-            EventoDePrueba evento = new();
+            TestEvent testEvent = new();
 
             //Act + Assert
             await Assert.ThrowsExactlyAsync<DomainExceptionDePrueba>(
-                () => dispatcher.DispatchAsync([evento], CancellationToken.None));
+                () => dispatcher.DispatchAsync([testEvent], CancellationToken.None));
         }
     }
 }

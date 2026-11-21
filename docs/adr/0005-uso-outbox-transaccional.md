@@ -71,7 +71,7 @@ Elegí el Worker porque una fila solo queda pendiente si la publicación falla d
 - Riesgo residual: si la publicación falla y la réplica baja a cero antes de reintentar, la fila espera hasta que llegue el próximo mensaje y el barrido de arranque la publique.
 - Camino de mejora: si el negocio fija un tiempo máximo entre el registro y D365, activo la regla de KEDA sobre SQL.
 - Deudas que acepto:
-  - El repositorio actúa como unidad de trabajo: ante un duplicado limpia todo el contexto, incluida la fila del outbox. El segundo camino de guardado apareció en el publicador, que es infraestructura y guarda por su cuenta. Lo reviso cuando un caso de uso de Application necesite guardar, con el consumidor del resultado de la replicación.
+  - El repository actúa como unidad de trabajo: ante un duplicado limpia todo el contexto, incluida la fila del outbox. El segundo camino de guardado apareció en el publicador, que es infraestructura y guarda por su cuenta. Lo reviso cuando un caso de uso de Application necesite guardar, con el consumidor del resultado de la replicación.
   - El payload se guarda como `object` y pierde el tipado. Es el costo de un outbox genérico.
   - El nombre de la cola queda escrito en Application.
   - Nadie limpia las filas ya enviadas. Si el volumen lo pide, lo hará el barrido del Worker.

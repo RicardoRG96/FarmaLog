@@ -11,7 +11,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.SolicitarReplicacionEnD365
     {
         private const string MessageDestination = "replicar-pedido-d365";
 
-        private static SolicitudDeIngresoRegistrada CrearEventoRegistrado()
+        private static SolicitudDeIngresoRegistrada CreateRegisteredEvent()
         {
             SolicitudDeIngresoPedido solicitud = SolicitudDeIngresoPedido.Create(
                 id: Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -21,7 +21,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.SolicitarReplicacionEnD365
                 tipoOrdenVenta: TipoOrdenVenta.Create("23F1"),
                 esCenabast: false,
                 documentoVentaCenabast: null,
-                lineas: CrearLineas(1),
+                lineas: CreateLineas(1),
                 observacion: "Entregar en bodega 2",
                 fechaEntrega: new DateOnly(2026, 11, 27),
                 hoy: new DateOnly(2026, 11, 12),
@@ -32,8 +32,8 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.SolicitarReplicacionEnD365
             return (SolicitudDeIngresoRegistrada)solicitud.DomainEvents.Single();
         }
 
-        private static IReadOnlyCollection<LineaSolicitud> CrearLineas(int cantidad) =>
-            Enumerable.Range(1, cantidad)
+        private static IReadOnlyCollection<LineaSolicitud> CreateLineas(int quantity) =>
+            Enumerable.Range(1, quantity)
                 .Select(i => LineaSolicitud.Create($"SKU-{i}", 1, "DISPONIBLE", null))
                 .ToArray();
 
@@ -43,7 +43,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.SolicitarReplicacionEnD365
             //Arrange
             InMemoryOutbox outbox = new();
             SolicitarReplicacionEnD365Handler handler = new(outbox);
-            SolicitudDeIngresoRegistrada domainEvent = CrearEventoRegistrado();
+            SolicitudDeIngresoRegistrada domainEvent = CreateRegisteredEvent();
 
             //Act
             await handler.HandleAsync(domainEvent, CancellationToken.None);
@@ -60,7 +60,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.SolicitarReplicacionEnD365
             //Arrange
             InMemoryOutbox outbox = new();
             SolicitarReplicacionEnD365Handler handler = new(outbox);
-            SolicitudDeIngresoRegistrada domainEvent = CrearEventoRegistrado();
+            SolicitudDeIngresoRegistrada domainEvent = CreateRegisteredEvent();
 
             //Act
             await handler.HandleAsync(domainEvent, CancellationToken.None);

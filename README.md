@@ -199,7 +199,7 @@ La fui registrando mientras desarrollaba:
 
 ## Fuera de alcance
 
-Este repositorio es la primera rebanada vertical del sistema: un flujo completo que va desde el archivo hasta la base de datos.
+Este repository es la primera rebanada vertical del sistema: un flujo completo que va desde el archivo hasta la base de datos.
 
 Quedaron diseñadas pero sin construir la replicación hacia el ERP (como Azure Function), las notificaciones, el tópico `resultado-replicacion` y la autenticación. Portal e Ingesta corren en local contra recursos reales de Azure. Solo containericé y desplegué el Worker, porque repetir lo mismo con los otros dos servicios no aportaba nada nuevo a nivel de arquitectura.
 

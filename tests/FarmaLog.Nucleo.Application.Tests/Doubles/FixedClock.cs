@@ -2,9 +2,9 @@
 
 namespace FarmaLog.Nucleo.Application.Tests.Doubles
 {
-    public sealed class RelojFijo : IReloj
+    public sealed class FixedClock : IClock
     {
-        public RelojFijo(DateOnly hoy) => Hoy = hoy;
+        public FixedClock(DateOnly hoy) => Hoy = hoy;
         public DateOnly Hoy { get; }
     }
 }

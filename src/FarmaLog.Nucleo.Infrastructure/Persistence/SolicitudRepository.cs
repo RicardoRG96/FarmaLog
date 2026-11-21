@@ -5,12 +5,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FarmaLog.Nucleo.Infrastructure.Persistence
 {
-    public sealed class RepositorioDeSolicitudes(NucleoDbContext context) : IRepositorioDeSolicitudes
+    public sealed class SolicitudRepository(NucleoDbContext context) : ISolicitudRepository
     {
-        private const int ViolacionDeIndiceUnico = 2601;
-        private const int ViolacionDeConstraintUnica = 2627;
+        private const int UniqueIndexViolation = 2601;
+        private const int UniqueConstraintViolation = 2627;
 
-        public async Task<ResultadoGuardado> Guardar(
+        public async Task<SaveResult> SaveAsync(
             SolicitudDeIngresoPedido solicitud, CancellationToken cancellationToken)
         {
             context.Solicitudes.Add(solicitud);
@@ -18,17 +18,17 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
             try
             {
                 await context.SaveChangesAsync(cancellationToken);
-                return ResultadoGuardado.Guardada;
+                return SaveResult.Saved;
             }
-            catch (DbUpdateException exception) when (EsDeliveryDuplicado(exception))
+            catch (DbUpdateException exception) when (IsDeliveryDuplicated(exception))
             {
                 context.ChangeTracker.Clear();
-                return ResultadoGuardado.YaExistia;
+                return SaveResult.AlreadyExists;
             }
         }
 
-        private static bool EsDeliveryDuplicado(DbUpdateException exception) => 
+        private static bool IsDeliveryDuplicated(DbUpdateException exception) => 
             exception.InnerException is SqlException sql &&
-            sql.Number is ViolacionDeIndiceUnico or ViolacionDeConstraintUnica;
+            sql.Number is UniqueIndexViolation or UniqueConstraintViolation;
     }
 }

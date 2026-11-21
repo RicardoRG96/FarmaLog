@@ -9,7 +9,7 @@
         public static string MapCuentaCliente(string codigoLaboratorio, string rut) =>
             $"{codigoLaboratorio}-{rut.Trim().ToUpperInvariant().PadLeft(CuentaBlockWidth, '0')}";
 
-        // DireccionDespacho acepta RUT de 8 o 9 y lleva sufijo D+contador.
+        // DireccionDespacho acepta RUT de 8 o 9 y lleva suffix D+contador.
         public static string MapDireccionDespacho(string codigoLaboratorio, string codigo) =>
             $"{codigoLaboratorio}-{codigo.Trim().ToUpperInvariant()}";
     }

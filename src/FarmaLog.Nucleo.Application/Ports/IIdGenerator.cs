@@ -1,7 +1,7 @@
 ﻿namespace FarmaLog.Nucleo.Application.Ports
 {
-    public interface IReloj
+    public interface IIdGenerator
     {
-        DateOnly Hoy { get; }
+        Guid NewId();
     }
 }

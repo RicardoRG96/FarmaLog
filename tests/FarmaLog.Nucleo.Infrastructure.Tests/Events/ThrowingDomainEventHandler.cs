@@ -2,9 +2,9 @@
 
 namespace FarmaLog.Nucleo.Infrastructure.Tests.Events
 {
-    public sealed class ThrowingDomainEventHandler : IDomainEventHandler<EventoDePrueba>
+    public sealed class ThrowingDomainEventHandler : IDomainEventHandler<TestEvent>
     {
-        public Task HandleAsync(EventoDePrueba domainEvent, CancellationToken ct)
+        public Task HandleAsync(TestEvent domainEvent, CancellationToken ct)
         {
             throw new DomainExceptionDePrueba("Used for testing purposes");
         }

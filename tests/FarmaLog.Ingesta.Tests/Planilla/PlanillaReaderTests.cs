@@ -52,11 +52,11 @@ namespace FarmaLog.Ingesta.Tests.Planilla
         {
             using var planilla = OpenFixture("fixture-fila-sin-delivery.xlsx");
 
-            var filas = new PlanillaReader().Read(planilla);
+            var rows = new PlanillaReader().Read(planilla);
 
-            Assert.HasCount(2, filas,
+            Assert.HasCount(2, rows,
                 "Una fila con datos y sin Delivery es un error del usuario, no una fila fantasma.");
-            Assert.AreEqual("", filas[1].NumeroDelivery);
+            Assert.AreEqual("", rows[1].NumeroDelivery);
         }
     }
 }

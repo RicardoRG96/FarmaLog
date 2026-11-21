@@ -11,7 +11,7 @@ namespace FarmaLog.Ingesta.Tests.Validation
             new(rows[0].NumeroDelivery, rows);
 
         [TestMethod]
-        public void ValidadorDeFormaTests_Should_ReportEmptyMandatoryCell()
+        public void FormatValidatorTests_Should_ReportEmptyMandatoryCell()
         {
             //Arrange
             PedidoGroup pedido = Pedido(PlanillaRows.One(delivery: "DEL-1", cuenta: ""));
@@ -26,7 +26,7 @@ namespace FarmaLog.Ingesta.Tests.Validation
         }
 
         [TestMethod]
-        public void ValidadorDeForma_Should_RejectDateNotInChileanFormat()
+        public void FormatValidator_Should_RejectDateNotInChileanFormat()
         {
             //Arrange
             PedidoGroup pedido = Pedido(PlanillaRows.One(delivery: "DEL-1", fecha: "09-12-2025"));
@@ -41,7 +41,7 @@ namespace FarmaLog.Ingesta.Tests.Validation
         }
 
         [TestMethod]
-        public void ValidadorDeForma_Should_AcceptEmptyDateBecauseColumnIsOptional()
+        public void FormatValidator_Should_AcceptEmptyDateBecauseColumnIsOptional()
         {
             //Arrange + Act
             PedidoGroup pedido = Pedido(PlanillaRows.One(delivery: "DEL-1", fecha: ""));
@@ -51,7 +51,7 @@ namespace FarmaLog.Ingesta.Tests.Validation
         }
 
         [TestMethod]
-        public void ValidadorDeForma_Should_RequireCenabastDocumentWhenOrderIsCenabast()
+        public void FormatValidator_Should_RequireCenabastDocumentWhenOrderIsCenabast()
         {
             //Arrange
             PedidoGroup pedido = Pedido(PlanillaRows.One(delivery: "DEL-1", esCenabast: "SI", cenabast: ""));

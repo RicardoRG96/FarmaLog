@@ -7,7 +7,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
     [TestClass]
     public class RegistrarSolicitudMessageHandlerTests
     {
-        private static RegistrarSolicitudMessage CrearMensajeValido() =>
+        private static RegistrarSolicitudMessage CreateValidMessage() =>
             new(
                 CodigoLaboratorio: "53",
                 CuentaCliente: "53-0778903451",
@@ -23,10 +23,10 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Lineas: new[] { new LineaMessage("SKU-1", 10, "DISPONIBLE", null) });
 
         [TestMethod]
-        public async Task RegistrarSolicitudMessageHandler_ShouldReturnCompletar_When_TheMessageIsValid()
+        public async Task RegistrarSolicitudMessageHandler_ShouldReturnComplete_When_TheMessageIsValid()
         {
             //Arrange
-            RegistrarSolicitudMessage mensaje = new(
+            RegistrarSolicitudMessage message = new(
                 CodigoLaboratorio: "53",
                 CuentaCliente: "53-0778903451",
                 DireccionDespacho: "53-778903451D1",
@@ -40,29 +40,29 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Urgencia: false,
                 Lineas: new[] { new LineaMessage("SKU-1", 10, "DISPONIBLE", null) });
 
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
 
             RegistrarSolicitudMessageHandler handler = new(applicationHandler);
 
             //Act
-            MessageDestination destination = await handler.Handle(mensaje, CancellationToken.None);
+            MessageDestination destination = await handler.Handle(message, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.Completar, destination);
-            Assert.HasCount(1, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.Complete, destination);
+            Assert.HasCount(1, repository.Saved);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudMessageHandler_ShouldReturnDescartarADeadLetter_When_TheMessageViolatesAnInvariant()
+        public async Task RegistrarSolicitudMessageHandler_ShouldReturnDeadLetter_When_TheMessageViolatesAnInvariant()
         {
             //Arrange
-            RegistrarSolicitudMessage mensaje = new(
+            RegistrarSolicitudMessage message = new(
                 CodigoLaboratorio: "53",
                 CuentaCliente: "53-0778903451",
                 DireccionDespacho: "53-778903451D1",
@@ -76,22 +76,22 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Urgencia: false,
                 Lineas: new[] { new LineaMessage("SKU-1", 10, "DISPONIBLE", null) });
 
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
 
             RegistrarSolicitudMessageHandler handler = new(applicationHandler);
 
             //Act
-            MessageDestination destination = await handler.Handle(mensaje, CancellationToken.None);
+            MessageDestination destination = await handler.Handle(message, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.DescartarADeadLetter, destination);
-            Assert.HasCount(0, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.HasCount(0, repository.Saved);
         }
     }
 }

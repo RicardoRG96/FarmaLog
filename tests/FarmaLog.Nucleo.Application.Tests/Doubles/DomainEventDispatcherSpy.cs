@@ -7,11 +7,11 @@ namespace FarmaLog.Nucleo.Application.Tests.Doubles
     {
         private readonly List<IDomainEvent> _dispatched = new();
         
-        private readonly RepositorioDeSolicitudesEnMemoria? _repositorio;
+        private readonly InMemorySolicitudRepository? _repository;
         
-        public DomainEventDispatcherSpy(RepositorioDeSolicitudesEnMemoria? repositorio = null)
+        public DomainEventDispatcherSpy(InMemorySolicitudRepository? repository = null)
         {
-            _repositorio = repositorio;
+            _repository = repository;
         }
 
         public IReadOnlyList<IDomainEvent> Dispatched => _dispatched;
@@ -19,7 +19,7 @@ namespace FarmaLog.Nucleo.Application.Tests.Doubles
 
         public Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken ct = default)
         {
-            SavedCountAtDispatch = _repositorio?.Guardadas.Count;
+            SavedCountAtDispatch = _repository?.Saved.Count;
             _dispatched.AddRange(domainEvents);
             return Task.CompletedTask;
         }

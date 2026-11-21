@@ -123,7 +123,7 @@ fi
 
 # ---------------------------------------------------------------------------
 # Service Bus — se descubre antes de crear. El nombre es DNS global, así que
-# lleva sufijo aleatorio; pero solo se inventa uno si no hay namespace previo.
+# lleva suffix aleatorio; pero solo se inventa uno si no hay namespace previo.
 # ---------------------------------------------------------------------------
 SB_NS=$(az servicebus namespace list -g "$RG" --query "[0].name" -o tsv 2>/dev/null || true)
 
