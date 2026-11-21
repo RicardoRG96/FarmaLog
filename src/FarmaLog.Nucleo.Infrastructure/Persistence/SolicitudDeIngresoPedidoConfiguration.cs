@@ -48,6 +48,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
             builder.Property(s => s.FechaEntregaSolicitada).IsRequired();
             builder.Property(s => s.Observacion).HasMaxLength(300);
             builder.Property(s => s.OrdenCompra).HasMaxLength(50);
+            builder.Property(s => s.NumeroPedidoD365).HasMaxLength(50);
 
             builder.PrimitiveCollection(s => s.MotivosDeRechazo)
                 .UsePropertyAccessMode(PropertyAccessMode.Field);

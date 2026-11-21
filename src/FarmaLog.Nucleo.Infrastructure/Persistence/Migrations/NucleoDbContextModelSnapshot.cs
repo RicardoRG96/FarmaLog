@@ -64,6 +64,10 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("NumeroPedidoD365")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Observacion")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
