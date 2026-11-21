@@ -89,10 +89,10 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         {
             //Arrange
             DocumentoVentaCenabast documentoVentaCenabast = DocumentoVentaCenabast.Create("123456789");
-            
+
             //Act
             SolicitudDeIngresoPedido solicitud = CrearSolicitud(
-                esCenabast: true, 
+                esCenabast: true,
                 documentoVentaCenabast: documentoVentaCenabast);
 
             //Assert
@@ -761,6 +761,34 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             //Act + Assert
             Assert.ThrowsExactly<AceptacionSinNumeroPedidoException>(() =>
                 solicitud.Aceptar(""));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_KeepTheFirstNumeroPedidoD365_When_AceptarIsCalledMoreThanOnce()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            solicitud.Aceptar("PV-0000000001");
+
+            //Act
+            solicitud.Aceptar("PV-0000000002");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_ThrowAndKeepNumeroPedidoD365Null_When_AceptarIsCalledAndSolicitudHasEstadoRechazada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            string[] motivos = ["El SKU no existe en el catálogo"];
+            solicitud.Rechazar(motivos);
+
+            //Act + Assert
+            Assert.ThrowsExactly<SolicitudYaResueltaException>(() =>
+                solicitud.Aceptar("PV-0000000001"));
+            Assert.IsNull(solicitud.NumeroPedidoD365);
         }
     }
 }

@@ -212,8 +212,6 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
                     "La solicitud no puede aceptarse sin número de pedido de D365");
             }
 
-            NumeroPedidoD365 = numeroPedidoD365;
-
             if (Estado == EstadoSolicitud.Aceptada)
             {
                 return;
@@ -226,6 +224,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             }
 
             Estado = EstadoSolicitud.Aceptada;
+            NumeroPedidoD365 = numeroPedidoD365;
         }
 
         public void Rechazar(IReadOnlyCollection<string> motivos)
