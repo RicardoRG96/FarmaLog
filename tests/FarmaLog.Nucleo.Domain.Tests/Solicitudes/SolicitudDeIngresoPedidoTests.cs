@@ -735,5 +735,32 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             //Assert
             Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
         }
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow("    ")]
+        public void SolicitudDeIngresoPedido_Should_Throw_When_AceptarIsCalledWithoutNumeroPedidoD365(
+            string missingNumeroPedidoD365)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+
+            //Act + Assert
+            Assert.ThrowsExactly<AceptacionSinNumeroPedidoException>(() =>
+                solicitud.Aceptar(missingNumeroPedidoD365));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_Throw_When_AceptarIsCalledWithoutNumeroPedidoD365AndSolicitudHasEstadoAceptada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            solicitud.Aceptar("PV-0000000001");
+
+            //Act + Assert
+            Assert.ThrowsExactly<AceptacionSinNumeroPedidoException>(() =>
+                solicitud.Aceptar(""));
+        }
     }
 }
