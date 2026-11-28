@@ -1,0 +1,24 @@
+﻿using FarmaLog.Nucleo.Application.Ports;
+using FarmaLog.Nucleo.Domain.Solicitudes;
+
+namespace FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion
+{
+    public sealed class RegistrarResultadoDeReplicacionHandler(
+        ISolicitudRepository repository,
+        IUnitOfWork unitOfWork)
+    {
+        public async Task<RegistrarResultadoDeReplicacionOutcome> HandleAsync(
+            RegistrarResultadoDeReplicacionCommand command, CancellationToken cancellationToken)
+        {
+            SolicitudDeIngresoPedido? solicitud = await repository.GetByIdAsync(command.SolicitudId, cancellationToken);
+
+            ResultadoReplicacion.Aceptada resultado = (ResultadoReplicacion.Aceptada)command.Resultado;
+
+            solicitud!.Aceptar(resultado.NumeroPedidoD365);
+
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return RegistrarResultadoDeReplicacionOutcome.Registered;
+        }
+    }
+}
