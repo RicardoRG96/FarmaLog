@@ -11,7 +11,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence;
 public class SolicitudRepositoryTests
 {
     [TestInitialize]
-    public void Inicializar() => Reset();
+    public void Initialize() => Reset();
 
     [TestMethod]
     public async Task SolicitudRepository_ShouldRehydrateAnIdenticalSolicitud_When_ASolicitudIsSaved()
@@ -26,17 +26,17 @@ public class SolicitudRepositoryTests
         await repository.SaveAsync(solicitud, CancellationToken.None);
 
         await using NucleoDbContext readingContext = new(Options());
-        SolicitudDeIngresoPedido rehidratedSolicitud = readingContext
+        SolicitudDeIngresoPedido rehydratedSolicitud = readingContext
             .Solicitudes
             .Single(s => s.Id == solicitud.Id);
 
         // Assert
-        Assert.AreEqual(solicitud.Id, rehidratedSolicitud.Id);
-        Assert.AreEqual(solicitud.Estado, rehidratedSolicitud.Estado);
-        Assert.AreEqual(solicitud.CodigoLaboratorio, rehidratedSolicitud.CodigoLaboratorio);
-        Assert.AreEqual(solicitud.NumeroDelivery, rehidratedSolicitud.NumeroDelivery);
-        Assert.AreEqual(solicitud.FechaEntregaSolicitada, rehidratedSolicitud.FechaEntregaSolicitada);
-        Assert.HasCount(solicitud.Lineas.Count, rehidratedSolicitud.Lineas);
+        Assert.AreEqual(solicitud.Id, rehydratedSolicitud.Id);
+        Assert.AreEqual(solicitud.Estado, rehydratedSolicitud.Estado);
+        Assert.AreEqual(solicitud.CodigoLaboratorio, rehydratedSolicitud.CodigoLaboratorio);
+        Assert.AreEqual(solicitud.NumeroDelivery, rehydratedSolicitud.NumeroDelivery);
+        Assert.AreEqual(solicitud.FechaEntregaSolicitada, rehydratedSolicitud.FechaEntregaSolicitada);
+        Assert.HasCount(solicitud.Lineas.Count, rehydratedSolicitud.Lineas);
     }
 
     [TestMethod]
@@ -83,5 +83,26 @@ public class SolicitudRepositoryTests
 
         //Assert
         Assert.IsEmpty(secondContext.ChangeTracker.Entries());
+    }
+
+    [TestMethod]
+    public async Task SolicitudRepository_ShouldReturnTheSolicitudWithItsLineas_When_GetByIdAsyncIsCalledWithAnExistingId()
+    {
+        //Arrange
+        SolicitudDeIngresoPedido solicitud = SolicitudDeIngresoPedidoTests.CreateSolicitud();
+
+        await using NucleoDbContext writingContext = new(Options());
+        await new SolicitudRepository(writingContext).SaveAsync(solicitud, CancellationToken.None);
+
+        await using NucleoDbContext readingContext = new(Options());
+        SolicitudRepository repository = new(readingContext);
+
+        //Act
+        SolicitudDeIngresoPedido? found = await repository.GetByIdAsync(solicitud.Id, CancellationToken.None);
+
+        //Assert
+        Assert.IsNotNull(found);
+        Assert.AreEqual(solicitud.Id, found.Id);
+        Assert.HasCount(solicitud.Lineas.Count, found.Lineas);
     }
 }

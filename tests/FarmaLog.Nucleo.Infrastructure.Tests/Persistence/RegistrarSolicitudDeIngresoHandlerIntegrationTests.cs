@@ -45,7 +45,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
                 Lineas: new[] { new LineaDeSolicitudCommand("SKU-1", 10, "DISPONIBLE", null) });
 
         [TestInitialize]
-        public void Inicializar() => Reset();
+        public void Initialize() => Reset();
 
         [TestMethod]
         public async Task RegistrarSolicitudDeIngresoHandler_Should_PersistASolicitudAndOutboxRow_When_CommandIsValid()

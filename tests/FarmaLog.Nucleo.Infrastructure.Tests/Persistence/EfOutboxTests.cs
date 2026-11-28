@@ -10,7 +10,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
     public class EfOutboxTests
     {
         [TestInitialize]
-        public void Inicializar() => Reset();
+        public void Initialize() => Reset();
 
         [TestMethod]
         public async Task EfOutbox_Should_PersistPendingEntry_When_MessageIsAddedAndSaved()

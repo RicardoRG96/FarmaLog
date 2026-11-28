@@ -27,6 +27,11 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
             }
         }
 
+        public async Task<SolicitudDeIngresoPedido?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
+        {
+            return await context.Solicitudes.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+        }
+
         private static bool IsDeliveryDuplicated(DbUpdateException exception) => 
             exception.InnerException is SqlException sql &&
             sql.Number is UniqueIndexViolation or UniqueConstraintViolation;

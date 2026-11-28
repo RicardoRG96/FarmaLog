@@ -14,5 +14,10 @@ namespace FarmaLog.Nucleo.Application.Tests.Doubles
             _saved.Add(solicitud);
             return Task.FromResult(SaveResult.Saved);
         }
+
+        public Task<SolicitudDeIngresoPedido?> GetByIdAsync(Guid id, CancellationToken ct)
+        {
+            return Task.FromResult(_saved.SingleOrDefault(s => s.Id == id));
+        }
     }
 }

@@ -18,7 +18,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         }
 
         [TestInitialize]
-        public void Inicializar() => Reset();
+        public void Initialize() => Reset();
 
         [TestMethod]
         public async Task OutboxPublisher_Should_SendEntryWithItsDestinationMessageIdAndPayload_When_EntryIsPending()
