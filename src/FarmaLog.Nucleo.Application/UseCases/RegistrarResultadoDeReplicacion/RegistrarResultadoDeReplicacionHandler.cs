@@ -1,5 +1,6 @@
 ﻿using FarmaLog.Nucleo.Application.Ports;
 using FarmaLog.Nucleo.Domain.Solicitudes;
+using System.Diagnostics;
 
 namespace FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion
 {
@@ -12,9 +13,19 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion
         {
             SolicitudDeIngresoPedido? solicitud = await repository.GetByIdAsync(command.SolicitudId, cancellationToken);
 
-            ResultadoReplicacion.Aceptada resultado = (ResultadoReplicacion.Aceptada)command.Resultado;
+            switch (command.Resultado)
+            {
+                case ResultadoReplicacion.Aceptada aceptada:
+                    solicitud!.Aceptar(aceptada.NumeroPedidoD365);
+                    break;
 
-            solicitud!.Aceptar(resultado.NumeroPedidoD365);
+                case ResultadoReplicacion.Rechazada rechazada:
+                    solicitud!.Rechazar(rechazada.MotivosDeRechazo);
+                    break;
+
+                default:
+                    throw new UnreachableException();
+            }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
