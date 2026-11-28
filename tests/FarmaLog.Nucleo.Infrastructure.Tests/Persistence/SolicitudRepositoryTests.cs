@@ -105,4 +105,18 @@ public class SolicitudRepositoryTests
         Assert.AreEqual(solicitud.Id, found.Id);
         Assert.HasCount(solicitud.Lineas.Count, found.Lineas);
     }
+
+    [TestMethod]
+    public async Task SolicitudRepository_ShouldReturnNull_When_GetByIdAsyncIsCalledWithANonExistentId()
+    {
+        //Arrange
+        await using NucleoDbContext context = new(Options());
+        SolicitudRepository repository = new(context);
+
+        //Act
+        SolicitudDeIngresoPedido? found = await repository.GetByIdAsync(Guid.NewGuid(), CancellationToken.None);
+
+        //Assert
+        Assert.IsNull(found);
+    }
 }
