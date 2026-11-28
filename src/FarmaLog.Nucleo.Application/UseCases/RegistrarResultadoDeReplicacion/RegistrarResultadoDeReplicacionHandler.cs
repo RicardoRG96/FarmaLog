@@ -13,14 +13,19 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion
         {
             SolicitudDeIngresoPedido? solicitud = await repository.GetByIdAsync(command.SolicitudId, cancellationToken);
 
+            if (solicitud is null)
+            {
+                return RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound;
+            }
+
             switch (command.Resultado)
             {
                 case ResultadoReplicacion.Aceptada aceptada:
-                    solicitud!.Aceptar(aceptada.NumeroPedidoD365);
+                    solicitud.Aceptar(aceptada.NumeroPedidoD365);
                     break;
 
                 case ResultadoReplicacion.Rechazada rechazada:
-                    solicitud!.Rechazar(rechazada.MotivosDeRechazo);
+                    solicitud.Rechazar(rechazada.MotivosDeRechazo);
                     break;
 
                 default:

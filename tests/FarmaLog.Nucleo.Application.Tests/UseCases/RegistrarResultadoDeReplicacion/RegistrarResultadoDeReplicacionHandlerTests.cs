@@ -56,7 +56,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
             UnitOfWorkSpy unitOfWork = new();
             RegistrarResultadoDeReplicacionHandler handler = new(repository, unitOfWork);
             RegistrarResultadoDeReplicacionCommand command = new(
-                solicitud.Id, new ResultadoReplicacion.Rechazada(new[] { "El articulo SKU-1 no existe" }));
+                solicitud.Id, new ResultadoReplicacion.Rechazada(["El articulo SKU-1 no existe"]));
 
             await repository.SaveAsync(solicitud, CancellationToken.None);
 
@@ -69,6 +69,24 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
             string motivo = Assert.ContainsSingle(solicitud.MotivosDeRechazo);
             Assert.AreEqual("El articulo SKU-1 no existe", motivo);
             Assert.AreEqual(1, unitOfWork.SaveChangesCount);
+        }
+
+        [TestMethod]
+        public async Task RegistrarResultadoDeReplicacionHandler_Should_ReturnSolicitudNotFoundWithoutSaving_When_SolicitudDoesNotExist()
+        {
+            //Arrange
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler handler = new(repository, unitOfWork);
+            RegistrarResultadoDeReplicacionCommand command = new(
+                Guid.Parse("33333333-3333-3333-3333-333333333333"), new ResultadoReplicacion.Aceptada("PV-0000000001"));
+
+            //Act
+            RegistrarResultadoDeReplicacionOutcome outcome = await handler.HandleAsync(command, CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound, outcome);
+            Assert.AreEqual(0, unitOfWork.SaveChangesCount);
         }
     }
 }
