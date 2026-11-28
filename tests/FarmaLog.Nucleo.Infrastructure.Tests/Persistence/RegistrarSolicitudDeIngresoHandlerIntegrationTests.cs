@@ -14,7 +14,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
     [DoNotParallelize]
     public class RegistrarSolicitudDeIngresoHandlerIntegrationTests
     {
-        private static ServiceProvider CrearProveedor()
+        private static ServiceProvider CreateProvidere()
         {
             FakeTimeProvider time = new(new DateTimeOffset(2026, 10, 16, 15, 0, 0, TimeSpan.Zero));
 
@@ -51,7 +51,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task RegistrarSolicitudDeIngresoHandler_Should_PersistASolicitudAndOutboxRow_When_CommandIsValid()
         {
             //Arrange
-            using ServiceProvider serviceProvider = CrearProveedor();
+            using ServiceProvider serviceProvider = CreateProvidere();
 
             await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
@@ -73,7 +73,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task RegistrarSolicitudDeIngresoHandler_Should_KeepASingleOutboxEntry_When_DeliveryIsDuplicated()
         {
             //Arrange
-            using ServiceProvider serviceProvider = CrearProveedor();
+            using ServiceProvider serviceProvider = CreateProvidere();
 
             //Act
             await using (AsyncServiceScope firstScope = serviceProvider.CreateAsyncScope())

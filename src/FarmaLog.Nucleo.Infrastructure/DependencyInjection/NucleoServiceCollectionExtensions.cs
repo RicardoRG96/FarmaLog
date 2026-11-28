@@ -1,5 +1,6 @@
 ﻿using FarmaLog.Nucleo.Application.Common;
 using FarmaLog.Nucleo.Application.Ports;
+using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
 using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
 using FarmaLog.Nucleo.Application.UseCases.SolicitarReplicacionEnD365;
 using FarmaLog.Nucleo.Domain.Solicitudes.Events;
@@ -28,6 +29,8 @@ namespace FarmaLog.Nucleo.Infrastructure.DependencyInjection
             services.AddSingleton<IIdGenerator, IdGenerator>();
 
             services.AddScoped<ISolicitudRepository, SolicitudRepository>();
+            services.AddScoped<IUnitOfWork, EfUnitOfWork>();
+            services.AddScoped<RegistrarResultadoDeReplicacionHandler>();
             services.AddScoped<RegistrarSolicitudDeIngresoHandler>();
             services.AddScoped<RegistrarSolicitudMessageHandler>();
             services.AddScoped<RegistrarSolicitudMessageDispatcher>();

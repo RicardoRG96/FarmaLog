@@ -1,6 +1,7 @@
 ﻿using FarmaLog.Nucleo.Application.Tests.Doubles;
 using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
 using FarmaLog.Nucleo.Domain.Solicitudes;
+using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
 
 namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplicacion
 {
@@ -86,6 +87,27 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
 
             //Assert
             Assert.AreEqual(RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound, outcome);
+            Assert.AreEqual(0, unitOfWork.SaveChangesCount);
+        }
+
+        [TestMethod]
+        public async Task RegistrarResultadoDeReplicacionHandler_Should_PropagateTheDomainExceptionWithoutSaving_When_ResultadoContradictsTheSolicitud()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            solicitud.Rechazar(["El articulo SKU-1 no existe"]);
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler handler = new(repository, unitOfWork);
+            RegistrarResultadoDeReplicacionCommand command = new(
+                solicitud.Id, new ResultadoReplicacion.Aceptada("PV-0000000001"));
+
+            await repository.SaveAsync(solicitud, CancellationToken.None);
+
+            //Act + Assert
+            await Assert.ThrowsExactlyAsync<SolicitudYaResueltaException>(
+                () => handler.HandleAsync(command, CancellationToken.None));
+
             Assert.AreEqual(0, unitOfWork.SaveChangesCount);
         }
     }
