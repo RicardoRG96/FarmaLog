@@ -2,34 +2,18 @@
 using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
 using FarmaLog.Nucleo.Domain.Solicitudes;
 using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
+using static FarmaLog.Nucleo.Application.Tests.Doubles.SolicitudMother;
 
 namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplicacion
 {
     [TestClass]
     public class RegistrarResultadoDeReplicacionHandlerTests
     {
-        private static SolicitudDeIngresoPedido CreateSolicitud() =>
-            SolicitudDeIngresoPedido.Create(
-                id: Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                codigoLaboratorio: CodigoLaboratorio.Create("53"),
-                cuentaCliente: CuentaCliente.Create("53-0778903451"),
-                direccionDespacho: DireccionDespacho.Create("53-778903451D1"),
-                tipoOrdenVenta: TipoOrdenVenta.Create("53F1"),
-                esCenabast: false,
-                documentoVentaCenabast: null,
-                lineas: new[] { LineaSolicitud.Create("SKU-1", 10, "DISPONIBLE", null) },
-                observacion: null,
-                fechaEntrega: null,
-                hoy: new DateOnly(2026, 8, 1),
-                numeroDelivery: NumeroDelivery.Create("123456789"),
-                ordenCompra: null,
-                urgencia: false);
-
         [TestMethod]
         public async Task RegistrarResultadoDeReplicacionHandler_Should_AceptarTheSolicitudAndSaveChanges_When_ResultadoIsAceptada()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
             InMemorySolicitudRepository repository = new();
             UnitOfWorkSpy unitOfWork = new();
             RegistrarResultadoDeReplicacionHandler handler = new(repository, unitOfWork);
@@ -52,7 +36,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
         public async Task RegistrarResultadoDeReplicacionHandler_Should_RechazarTheSolicitudAndSaveChanges_When_ResultadoIsRechazada()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
             InMemorySolicitudRepository repository = new();
             UnitOfWorkSpy unitOfWork = new();
             RegistrarResultadoDeReplicacionHandler handler = new(repository, unitOfWork);
@@ -94,7 +78,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
         public async Task RegistrarResultadoDeReplicacionHandler_Should_PropagateTheDomainExceptionWithoutSaving_When_ResultadoContradictsTheSolicitud()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
             solicitud.Rechazar(["El articulo SKU-1 no existe"]);
             InMemorySolicitudRepository repository = new();
             UnitOfWorkSpy unitOfWork = new();

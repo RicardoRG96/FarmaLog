@@ -7,6 +7,7 @@ using FarmaLog.Nucleo.Infrastructure.Tests.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using static FarmaLog.Nucleo.Infrastructure.Tests.Persistence.SqlServerTestDatabase;
+using static FarmaLog.Nucleo.Application.Tests.Doubles.SolicitudMother;
 
 namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
 {
@@ -29,23 +30,6 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
                 new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         }
 
-        private static SolicitudDeIngresoPedido CreateSolicitud() =>
-            SolicitudDeIngresoPedido.Create(
-                id: Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                codigoLaboratorio: CodigoLaboratorio.Create("53"),
-                cuentaCliente: CuentaCliente.Create("53-0778903451"),
-                direccionDespacho: DireccionDespacho.Create("53-778903451D1"),
-                tipoOrdenVenta: TipoOrdenVenta.Create("53F1"),
-                esCenabast: false,
-                documentoVentaCenabast: null,
-                lineas: new[] { LineaSolicitud.Create("SKU-1", 10, "DISPONIBLE", null) },
-                observacion: null,
-                fechaEntrega: null,
-                hoy: new DateOnly(2026, 8, 1),
-                numeroDelivery: NumeroDelivery.Create("123456789"),
-                ordenCompra: null,
-                urgencia: false);
-
         [TestInitialize]
         public void Initialize() => Reset();
 
@@ -53,7 +37,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task RegistrarResultadoDeReplicacionHandler_Should_PersistTheAceptacion_When_ResolvedFromTheContainer()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
 
             await using (NucleoDbContext seedingContext = new(Options()))
             {

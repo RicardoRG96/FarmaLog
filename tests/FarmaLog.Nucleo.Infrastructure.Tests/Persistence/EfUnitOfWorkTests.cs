@@ -1,7 +1,7 @@
 ﻿using FarmaLog.Nucleo.Domain.Solicitudes;
-using FarmaLog.Nucleo.Domain.Tests.Solicitudes;
 using FarmaLog.Nucleo.Infrastructure.Persistence;
 using static FarmaLog.Nucleo.Infrastructure.Tests.Persistence.SqlServerTestDatabase;
+using static FarmaLog.Nucleo.Application.Tests.Doubles.SolicitudMother;
 
 namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
 {
@@ -16,7 +16,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task EfUnitOfWork_ShouldPersistTheAceptacion_When_SaveChangesAsyncIsCalled()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = SolicitudDeIngresoPedidoTests.CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
             await using (NucleoDbContext writingContext = new(Options()))
             {
                 await new SolicitudRepository(writingContext).SaveAsync(solicitud, CancellationToken.None);
@@ -42,7 +42,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task EfUnitOfWork_ShouldPersistTheRechazo_When_SaveChangesAsyncIsCalled()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = SolicitudDeIngresoPedidoTests.CreateSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
             await using (NucleoDbContext writingContext = new(Options()))
             {
                 await new SolicitudRepository(writingContext).SaveAsync(solicitud, CancellationToken.None);
