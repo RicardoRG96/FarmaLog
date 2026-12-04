@@ -7,21 +7,6 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
     [TestClass]
     public class RegistrarSolicitudMessageHandlerTests
     {
-        private static RegistrarSolicitudMessage CreateValidMessage() =>
-            new(
-                CodigoLaboratorio: "53",
-                CuentaCliente: "53-0778903451",
-                DireccionDespacho: "53-778903451D1",
-                TipoOrdenVenta: "53F1",
-                EsCenabast: false,
-                DocumentoVentaCenabast: null,
-                Observacion: null,
-                FechaEntrega: new DateOnly(2026, 8, 4),
-                NumeroDelivery: "123456789",
-                OrdenCompra: "800567",
-                Urgencia: false,
-                Lineas: new[] { new LineaMessage("SKU-1", 10, "DISPONIBLE", null) });
-
         [TestMethod]
         public async Task RegistrarSolicitudMessageHandler_ShouldReturnComplete_When_TheMessageIsValid()
         {
