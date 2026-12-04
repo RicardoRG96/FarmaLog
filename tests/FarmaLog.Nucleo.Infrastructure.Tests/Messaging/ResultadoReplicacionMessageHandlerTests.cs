@@ -102,5 +102,35 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
         }
+
+        [TestMethod]
+        public async Task ResultadoReplicacionMessageHandler_Should_ReturnDeadLetter_When_TheMessageViolatesAnInvariant()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            ResultadoReplicacionMessage message = new(
+                "Aceptada",
+                "PV-00002",
+                "53",
+                "123456789",
+                []);
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
+            ResultadoReplicacionMessageHandler handler = new(applicationHandler);
+
+            await repository.SaveAsync(solicitud, CancellationToken.None);
+            solicitud.Rechazar(["El articulo SKU-1 no existe"]);
+
+            //Act
+            MessageDestination destination = await handler.HandleAsync(
+                Guid.Parse("22222222-2222-2222-2222-222222222222"), message, CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.AreEqual(EstadoSolicitud.Rechazada, solicitud.Estado);
+            Assert.IsNull(solicitud.NumeroPedidoD365);
+            Assert.HasCount(1, solicitud.MotivosDeRechazo);
+        }
     }
 }

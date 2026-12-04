@@ -1,4 +1,5 @@
 ﻿using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
+using FarmaLog.Nucleo.Domain.Common;
 
 namespace FarmaLog.Nucleo.Infrastructure.Messaging
 {
@@ -7,15 +8,22 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
         public async Task<MessageDestination> HandleAsync(
             Guid solicitudId, ResultadoReplicacionMessage message, CancellationToken ct)
         {
-            RegistrarResultadoDeReplicacionOutcome outcome =
-                await handler.HandleAsync(Map(solicitudId, message), ct);
-
-            if (outcome == RegistrarResultadoDeReplicacionOutcome.Registered)
+            RegistrarResultadoDeReplicacionOutcome outcome;
+            
+            try
             {
+                outcome = await handler.HandleAsync(Map(solicitudId, message), ct);
+
+                if (outcome == RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound)
+                {
+                    return MessageDestination.DeadLetter;
+                }
                 return MessageDestination.Complete;
             }
-
-            return MessageDestination.DeadLetter;
+            catch (DomainException)
+            {
+                return MessageDestination.DeadLetter;
+            }
         }
 
         private static RegistrarResultadoDeReplicacionCommand Map(
