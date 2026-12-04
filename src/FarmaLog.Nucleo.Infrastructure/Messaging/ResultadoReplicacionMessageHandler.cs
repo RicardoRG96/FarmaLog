@@ -7,8 +7,15 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
         public async Task<MessageDestination> HandleAsync(
             Guid solicitudId, ResultadoReplicacionMessage message, CancellationToken ct)
         {
-            await handler.HandleAsync(Map(solicitudId, message), ct);
-            return MessageDestination.Complete;
+            RegistrarResultadoDeReplicacionOutcome outcome =
+                await handler.HandleAsync(Map(solicitudId, message), ct);
+
+            if (outcome == RegistrarResultadoDeReplicacionOutcome.Registered)
+            {
+                return MessageDestination.Complete;
+            }
+
+            return MessageDestination.DeadLetter;
         }
 
         private static RegistrarResultadoDeReplicacionCommand Map(
