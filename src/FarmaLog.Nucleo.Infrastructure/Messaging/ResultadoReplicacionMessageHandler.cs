@@ -1,5 +1,6 @@
 ﻿using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
 using FarmaLog.Nucleo.Domain.Common;
+using System.Diagnostics;
 
 namespace FarmaLog.Nucleo.Infrastructure.Messaging
 {
@@ -8,17 +9,17 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
         public async Task<MessageDestination> HandleAsync(
             Guid solicitudId, ResultadoReplicacionMessage message, CancellationToken ct)
         {
-            RegistrarResultadoDeReplicacionOutcome outcome;
-            
             try
             {
-                outcome = await handler.HandleAsync(Map(solicitudId, message), ct);
+                RegistrarResultadoDeReplicacionOutcome outcome = 
+                    await handler.HandleAsync(Map(solicitudId, message), ct);
 
-                if (outcome == RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound)
+                return outcome switch
                 {
-                    return MessageDestination.DeadLetter;
-                }
-                return MessageDestination.Complete;
+                    RegistrarResultadoDeReplicacionOutcome.Registered => MessageDestination.Complete,
+                    RegistrarResultadoDeReplicacionOutcome.SolicitudNotFound => MessageDestination.DeadLetter,
+                    _ => throw new UnreachableException()
+                };
             }
             catch (DomainException)
             {
@@ -28,10 +29,11 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
 
         private static RegistrarResultadoDeReplicacionCommand Map(
             Guid solicitudId, ResultadoReplicacionMessage message) =>
-            new(
-                solicitudId,
-                message.Resultado == "Aceptada"
-                ? new ResultadoReplicacion.Aceptada(message.NumeroPedidoD365!)
-                : new ResultadoReplicacion.Rechazada(message.MotivosDeRechazo));
+            new(solicitudId, message.Resultado switch
+            {
+                "Aceptada" => new ResultadoReplicacion.Aceptada(message.NumeroPedidoD365!),
+                "Rechazada" => new ResultadoReplicacion.Rechazada(message.MotivosDeRechazo),
+                _ => throw new UnreachableException()
+            });
     }
 }

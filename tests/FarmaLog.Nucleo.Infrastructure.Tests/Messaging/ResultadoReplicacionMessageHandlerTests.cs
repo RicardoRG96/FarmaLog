@@ -61,7 +61,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             Assert.AreEqual(MessageDestination.Complete, destination);
             Assert.AreEqual(EstadoSolicitud.Rechazada, solicitud.Estado);
             Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.HasCount(1, solicitud.MotivosDeRechazo);
+            string motivo = Assert.ContainsSingle(solicitud.MotivosDeRechazo);
+            Assert.AreEqual("El articulo SKU-1 no existe", motivo);
         }
 
         [TestMethod]
@@ -81,14 +82,14 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Act
             MessageDestination destination = await handler.HandleAsync(
-                Guid.Parse("22222222-2222-2222-2222-222222222222"), message, CancellationToken.None);
+                Guid.Parse("33333333-3333-3333-3333-333333333333"), message, CancellationToken.None);
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
         }
 
         [TestMethod]
-        public async Task ResultadoReplicacionMessageHandler_Should_ReturnDeadLetter_When_TheMessageViolatesAnInvariant()
+        public async Task ResultadoReplicacionMessageHandler_Should_ReturnDeadLetter_When_ResultadoContradictsTheSolicitud()
         {
             //Arrange
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
@@ -103,12 +104,11 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
             ResultadoReplicacionMessageHandler handler = new(applicationHandler);
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
             solicitud.Rechazar(["El articulo SKU-1 no existe"]);
+            await repository.SaveAsync(solicitud, CancellationToken.None);
 
             //Act
-            MessageDestination destination = await handler.HandleAsync(
-                Guid.Parse("22222222-2222-2222-2222-222222222222"), message, CancellationToken.None);
+            MessageDestination destination = await handler.HandleAsync(solicitud.Id, message, CancellationToken.None);
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
