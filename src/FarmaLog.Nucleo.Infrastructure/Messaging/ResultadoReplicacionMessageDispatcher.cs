@@ -15,7 +15,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     JsonSerializer.Deserialize<ResultadoReplicacionMessage>(body);
 
                 if (message is null ||
-                    message.MotivosDeRechazo is null)
+                    message.MotivosDeRechazo is null ||
+                    message.CodigoLaboratorio is null)
                 {
                     return MessageDestination.DeadLetter;
                 }
