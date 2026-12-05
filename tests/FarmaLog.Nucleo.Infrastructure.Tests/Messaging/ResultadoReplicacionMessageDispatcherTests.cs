@@ -29,6 +29,9 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
+            Assert.IsNull(solicitud.NumeroPedidoD365);
+            Assert.IsEmpty(solicitud.MotivosDeRechazo);
         }
 
         [TestMethod]
@@ -61,6 +64,43 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             Assert.AreEqual(MessageDestination.Complete, destination);
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
             Assert.AreEqual("PV-0001", solicitud.NumeroPedidoD365);
+            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+        }
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow("no-es-guid")]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_CorrelationIdIsNotValid(
+            string? correlationId)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
+            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
+            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
+            string body = """
+            {
+                "Resultado": "Aceptada",
+                "NumeroPedidoD365": "PV-0001",
+                "CodigoLaboratorio": "23",
+                "NumeroDelivery": "123456789",
+                "MotivosDeRechazo": []
+            }
+            """;
+
+            await repository.SaveAsync(solicitud, CancellationToken.None);
+
+            //Act
+            MessageDestination destination = await dispatcher.DispatchAsync(
+                body, correlationId, CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
+            Assert.IsNull(solicitud.NumeroPedidoD365);
             Assert.IsEmpty(solicitud.MotivosDeRechazo);
         }
     }

@@ -12,7 +12,13 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                 ResultadoReplicacionMessage? message =
                     JsonSerializer.Deserialize<ResultadoReplicacionMessage>(body);
 
-                return await messageHandler.HandleAsync(Guid.Parse(correlationId!), message!, ct);
+                if (string.IsNullOrWhiteSpace(correlationId) || 
+                    !Guid.TryParse(correlationId, out Guid parsedGuid))
+                {
+                    return MessageDestination.DeadLetter;
+                }
+
+                return await messageHandler.HandleAsync(parsedGuid, message!, ct);
             }
             catch (JsonException)
             {
