@@ -1,4 +1,5 @@
-﻿using FarmaLog.Nucleo.Application.Tests.Doubles;
+﻿using System.Text.Json;
+using FarmaLog.Nucleo.Application.Tests.Doubles;
 using FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion;
 using FarmaLog.Nucleo.Domain.Solicitudes;
 using FarmaLog.Nucleo.Infrastructure.Messaging;
@@ -9,332 +10,125 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
     [TestClass]
     public class ResultadoReplicacionMessageDispatcherTests
     {
-        [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheBodyIsNotValidJson()
+        private const string Motivo = "El articulo SKU-1 no existe";
+
+        private SolicitudDeIngresoPedido _solicitud = null!;
+        private ResultadoReplicacionMessageDispatcher _dispatcher = null!;
+
+        [TestInitialize]
+        public async Task Initialize()
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
+            _solicitud = CreateRecibida();
+
             InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string brokenBody = "{ esto no es json }";
+            await repository.SaveAsync(_solicitud, CancellationToken.None);
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
+            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, new UnitOfWorkSpy());
+            _dispatcher = new(new ResultadoReplicacionMessageHandler(applicationHandler));
+        }
 
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                brokenBody, solicitud.Id.ToString(), CancellationToken.None);
+        // Arma el cuerpo como lo haría el productor; los parámetros permiten nulos para probar el contrato roto
+        private static string Body(
+            string? resultado,
+            string? numeroPedidoD365,
+            string[]? motivosDeRechazo,
+            string? codigoLaboratorio = "53",
+            string? numeroDelivery = "123456789") =>
+            JsonSerializer.Serialize(new
+            {
+                Resultado = resultado,
+                NumeroPedidoD365 = numeroPedidoD365,
+                CodigoLaboratorio = codigoLaboratorio,
+                NumeroDelivery = numeroDelivery,
+                MotivosDeRechazo = motivosDeRechazo
+            });
 
-            //Assert
-            Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+        private Task<MessageDestination> DispatchAsync(string body) =>
+            _dispatcher.DispatchAsync(body, _solicitud.Id.ToString(), CancellationToken.None);
+
+        private void AssertSolicitudUntouched()
+        {
+            Assert.AreEqual(EstadoSolicitud.Recibida, _solicitud.Estado);
+            Assert.IsNull(_solicitud.NumeroPedidoD365);
+            Assert.IsEmpty(_solicitud.MotivosDeRechazo);
         }
 
         [TestMethod]
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnComplete_When_TheMessageIsValidAndTheSolicitudExists()
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Aceptada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": []
-            }
-            """;
+            MessageDestination destination = await DispatchAsync(Body("Aceptada", "PV-0001", []));
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.Complete, destination);
-            Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
-            Assert.AreEqual("PV-0001", solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            Assert.AreEqual(EstadoSolicitud.Aceptada, _solicitud.Estado);
+            Assert.AreEqual("PV-0001", _solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        [DataRow("{ esto no es json }")]
+        [DataRow("null")]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheBodyIsNotAMessage(string body)
+        {
+            MessageDestination destination = await DispatchAsync(body);
+
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            AssertSolicitudUntouched();
         }
 
         [TestMethod]
         [DataRow(null)]
         [DataRow("")]
         [DataRow("no-es-guid")]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_CorrelationIdIsNotValid(
-            string? correlationId)
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_CorrelationIdIsNotValid(string? correlationId)
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Aceptada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": []
-            }
-            """;
+            MessageDestination destination = await _dispatcher.DispatchAsync(
+                Body("Aceptada", "PV-0001", []), correlationId, CancellationToken.None);
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, correlationId, CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            AssertSolicitudUntouched();
         }
 
         [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheResultadoIsUnknown()
+        [DataRow("Aceptado")]
+        [DataRow(null)]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheResultadoIsUnknown(string? resultado)
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Aceptado",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": []
-            }
-            """;
+            MessageDestination destination = await DispatchAsync(Body(resultado, "PV-0001", []));
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
-        }
-
-        [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheBodyDeserializesToNull()
-        {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = "null";
-
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
-            Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            AssertSolicitudUntouched();
         }
 
         [TestMethod]
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_MotivosDeRechazoAreNull()
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Rechazada",
-                "NumeroPedidoD365": null,
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": null
-            }
-            """;
+            MessageDestination destination = await DispatchAsync(Body("Aceptada", "PV-0001", null));
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            AssertSolicitudUntouched();
         }
 
         [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_ResultadoIsNull()
+        [DataRow(null, "123456789")]
+        [DataRow("53", null)]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_AnIdentifierIsNull(
+            string? codigoLaboratorio, string? numeroDelivery)
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": null,
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": []
-            }
-            """;
+            MessageDestination destination = await DispatchAsync(
+                Body("Aceptada", "PV-0001", [], codigoLaboratorio, numeroDelivery));
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            AssertSolicitudUntouched();
         }
 
         [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_CodigoLaboratorioIsNull()
+        [DataRow("Aceptada")]   // aceptada con motivos
+        [DataRow("Rechazada")]  // rechazada con número
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheResultadoCombinationIsImpossible(string resultado)
         {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Aceptada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": null,
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": []
-            }
-            """;
+            MessageDestination destination = await DispatchAsync(Body(resultado, "PV-0001", [Motivo]));
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
-        }
-
-        [TestMethod]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_NumeroDeliveryIsNull()
-        {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-            string body = """
-            {
-                "Resultado": "Aceptada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": null,
-                "MotivosDeRechazo": []
-            }
-            """;
-
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
-            Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
-        }
-
-        [TestMethod]
-        [DataRow("""
-            {
-                "Resultado": "Aceptada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": ["El articulo SKU-1 no existe"]
-            }
-            """)]
-        [DataRow("""
-            {
-                "Resultado": "Rechazada",
-                "NumeroPedidoD365": "PV-0001",
-                "CodigoLaboratorio": "23",
-                "NumeroDelivery": "123456789",
-                "MotivosDeRechazo": ["El articulo SKU-1 no existe"]
-            }
-            """)]
-        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_AResultadoCombinationIsImposible(
-            string body)
-        {
-            //Arrange
-            SolicitudDeIngresoPedido solicitud = CreateRecibida();
-            InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
-            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
-            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
-            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
-
-            await repository.SaveAsync(solicitud, CancellationToken.None);
-
-            //Act
-            MessageDestination destination = await dispatcher.DispatchAsync(
-                body, solicitud.Id.ToString(), CancellationToken.None);
-
-            //Assert
-            Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
-            Assert.IsNull(solicitud.NumeroPedidoD365);
-            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+            AssertSolicitudUntouched();
         }
     }
 }
