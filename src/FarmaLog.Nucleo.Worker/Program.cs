@@ -13,6 +13,7 @@ builder.Services.AddSingleton(_ =>
 builder.Services.AddSingleton<IOutboxMessageSender, ServiceBusOutboxMessageSender>();
 builder.Services.AddHostedService<RegistrarSolicitudWorker>();
 builder.Services.AddHostedService<OutboxPublisherWorker>();
+builder.Services.AddHostedService<ResultadoReplicacionWorker>();
 
 IHost host = builder.Build();
 host.Run();
