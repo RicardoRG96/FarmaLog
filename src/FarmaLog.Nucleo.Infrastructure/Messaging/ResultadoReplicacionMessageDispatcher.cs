@@ -5,7 +5,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
     public sealed class ResultadoReplicacionMessageDispatcher(
         ResultadoReplicacionMessageHandler messageHandler)
     {
-        private readonly string[] _knownResults = ["Aceptada", "Rechazada"];
+        private static readonly string[] KnownResultados = ["Aceptada", "Rechazada"];
 
         public async Task<MessageDestination> DispatchAsync(string body, string? correlationId, CancellationToken ct)
         {
@@ -22,7 +22,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     return MessageDestination.DeadLetter;
                 }
 
-                if (!_knownResults.Contains(message.Resultado))
+                if (!KnownResultados.Contains(message.Resultado))
                 {
                     return MessageDestination.DeadLetter;
                 }
@@ -32,12 +32,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     return MessageDestination.DeadLetter;
                 }
 
-                if (message.Resultado == "Aceptada" && message.MotivosDeRechazo.Count > 0)
-                {
-                    return MessageDestination.DeadLetter;
-                }
-
-                if (message.Resultado == "Rechazada" && message.NumeroPedidoD365 is not null)
+                if (IsImpossibleCombination(message))
                 {
                     return MessageDestination.DeadLetter;
                 }
@@ -49,5 +44,9 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                 return MessageDestination.DeadLetter;
             }
         }
+
+        private static bool IsImpossibleCombination(ResultadoReplicacionMessage message) =>
+            (message.Resultado == "Aceptada" && message.MotivosDeRechazo.Count > 0) ||
+            (message.Resultado == "Rechazada" && message.NumeroPedidoD365 is not null);
     }
 }
