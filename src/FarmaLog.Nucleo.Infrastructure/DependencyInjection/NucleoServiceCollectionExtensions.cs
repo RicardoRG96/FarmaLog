@@ -34,6 +34,8 @@ namespace FarmaLog.Nucleo.Infrastructure.DependencyInjection
             services.AddScoped<RegistrarSolicitudDeIngresoHandler>();
             services.AddScoped<RegistrarSolicitudMessageHandler>();
             services.AddScoped<RegistrarSolicitudMessageDispatcher>();
+            services.AddScoped<ResultadoReplicacionMessageHandler>();
+            services.AddScoped<ResultadoReplicacionMessageDispatcher>();
 
             // Los tres Scoped ya que comparten el NucleoDbContext del scope del mensaje
             services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
