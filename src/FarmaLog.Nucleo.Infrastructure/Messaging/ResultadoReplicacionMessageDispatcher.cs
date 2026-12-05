@@ -27,8 +27,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     return MessageDestination.DeadLetter;
                 }
 
-                if (string.IsNullOrWhiteSpace(correlationId) || 
-                    !Guid.TryParse(correlationId, out Guid parsedGuid))
+                if (!Guid.TryParse(correlationId, out Guid solicitudId))
                 {
                     return MessageDestination.DeadLetter;
                 }
@@ -43,7 +42,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     return MessageDestination.DeadLetter;
                 }
 
-                return await messageHandler.HandleAsync(parsedGuid, message, ct);
+                return await messageHandler.HandleAsync(solicitudId, message, ct);
             }
             catch (JsonException)
             {
