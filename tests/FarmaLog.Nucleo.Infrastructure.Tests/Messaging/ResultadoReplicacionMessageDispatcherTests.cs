@@ -260,5 +260,38 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             Assert.IsNull(solicitud.NumeroPedidoD365);
             Assert.IsEmpty(solicitud.MotivosDeRechazo);
         }
+
+        [TestMethod]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_NumeroDeliveryIsNull()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
+            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
+            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
+            string body = """
+            {
+                "Resultado": "Aceptada",
+                "NumeroPedidoD365": "PV-0001",
+                "CodigoLaboratorio": "23",
+                "NumeroDelivery": null,
+                "MotivosDeRechazo": []
+            }
+            """;
+
+            await repository.SaveAsync(solicitud, CancellationToken.None);
+
+            //Act
+            MessageDestination destination = await dispatcher.DispatchAsync(
+                body, solicitud.Id.ToString(), CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
+            Assert.IsNull(solicitud.NumeroPedidoD365);
+            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+        }
     }
 }

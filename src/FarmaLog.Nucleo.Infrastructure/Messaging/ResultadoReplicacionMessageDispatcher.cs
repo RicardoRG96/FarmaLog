@@ -16,7 +16,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
 
                 if (message is null ||
                     message.MotivosDeRechazo is null ||
-                    message.CodigoLaboratorio is null)
+                    message.CodigoLaboratorio is null ||
+                    message.NumeroDelivery is null)
                 {
                     return MessageDestination.DeadLetter;
                 }
