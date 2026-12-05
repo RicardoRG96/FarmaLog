@@ -1,11 +1,23 @@
-﻿namespace FarmaLog.Nucleo.Infrastructure.Messaging
+﻿using System.Text.Json;
+
+namespace FarmaLog.Nucleo.Infrastructure.Messaging
 {
     public sealed class ResultadoReplicacionMessageDispatcher(
         ResultadoReplicacionMessageHandler messageHandler)
     {
         public async Task<MessageDestination> DispatchAsync(string body, string? correlationId, CancellationToken ct)
         {
-            return MessageDestination.DeadLetter;
+            try
+            {
+                ResultadoReplicacionMessage? message =
+                    JsonSerializer.Deserialize<ResultadoReplicacionMessage>(body);
+
+                return await messageHandler.HandleAsync(Guid.Parse(correlationId!), message!, ct);
+            }
+            catch (JsonException)
+            {
+                return MessageDestination.DeadLetter;
+            }
         }
     }
 }
