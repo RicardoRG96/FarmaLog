@@ -293,5 +293,48 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             Assert.IsNull(solicitud.NumeroPedidoD365);
             Assert.IsEmpty(solicitud.MotivosDeRechazo);
         }
+
+        [TestMethod]
+        [DataRow("""
+            {
+                "Resultado": "Aceptada",
+                "NumeroPedidoD365": "PV-0001",
+                "CodigoLaboratorio": "23",
+                "NumeroDelivery": "123456789",
+                "MotivosDeRechazo": ["El articulo SKU-1 no existe"]
+            }
+            """)]
+        [DataRow("""
+            {
+                "Resultado": "Rechazada",
+                "NumeroPedidoD365": "PV-0001",
+                "CodigoLaboratorio": "23",
+                "NumeroDelivery": "123456789",
+                "MotivosDeRechazo": ["El articulo SKU-1 no existe"]
+            }
+            """)]
+        public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_AResultadoCombinationIsImposible(
+            string body)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateRecibida();
+            InMemorySolicitudRepository repository = new();
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
+            ResultadoReplicacionMessageHandler messageHandler = new(applicationHandler);
+            ResultadoReplicacionMessageDispatcher dispatcher = new(messageHandler);
+
+            await repository.SaveAsync(solicitud, CancellationToken.None);
+
+            //Act
+            MessageDestination destination = await dispatcher.DispatchAsync(
+                body, solicitud.Id.ToString(), CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
+            Assert.IsNull(solicitud.NumeroPedidoD365);
+            Assert.IsEmpty(solicitud.MotivosDeRechazo);
+        }
     }
 }

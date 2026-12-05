@@ -22,13 +22,23 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                     return MessageDestination.DeadLetter;
                 }
 
+                if (!_knownResults.Contains(message.Resultado))
+                {
+                    return MessageDestination.DeadLetter;
+                }
+
                 if (string.IsNullOrWhiteSpace(correlationId) || 
                     !Guid.TryParse(correlationId, out Guid parsedGuid))
                 {
                     return MessageDestination.DeadLetter;
                 }
 
-                if (!_knownResults.Contains(message.Resultado))
+                if (message.Resultado == "Aceptada" && message.MotivosDeRechazo.Count > 0)
+                {
+                    return MessageDestination.DeadLetter;
+                }
+
+                if (message.Resultado == "Rechazada" && message.NumeroPedidoD365 is not null)
                 {
                     return MessageDestination.DeadLetter;
                 }
