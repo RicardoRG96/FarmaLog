@@ -55,7 +55,7 @@ Uso un outbox transaccional (opción B), con estas reglas:
 
 | Opción | Resultado |
 |---|---|
-| | Dentro del Worker: un `BackgroundService` que barre al arrancar y cada 5 segundos mientras la réplica está viva | Elegida |
+| Dentro del Worker: un `BackgroundService` que barre al arrancar y cada 5 segundos mientras la réplica está viva | Elegida |
 | Una segunda regla de KEDA con el escalador de SQL Server | Descartada. Consultaría la base cada 30 segundos todo el día, la base nunca entraría en pausa automática y se consumiría la oferta gratuita de Azure SQL |
 | Un proceso programado aparte (Container Apps Job o Function con timer) | Descartada. Sería otro desplegable leyendo tablas del Núcleo |
 | `minReplicas = 1` | Descartada. Pagaría la réplica todo el mes y perdería el escalado a cero |
@@ -71,7 +71,7 @@ Elegí el Worker porque una fila solo queda pendiente si la publicación falla d
 - Riesgo residual: si la publicación falla y la réplica baja a cero antes de reintentar, la fila espera hasta que llegue el próximo mensaje y el barrido de arranque la publique.
 - Camino de mejora: si el negocio fija un tiempo máximo entre el registro y D365, activo la regla de KEDA sobre SQL.
 - Deudas que acepto:
-  - El repository actúa como unidad de trabajo: ante un duplicado limpia todo el contexto, incluida la fila del outbox. El segundo camino de guardado apareció en el publicador, que es infraestructura y guarda por su cuenta. Lo reviso cuando un caso de uso de Application necesite guardar, con el consumidor del resultado de la replicación.
+  - ~~El repositorio actúa como unidad de trabajo.~~ Pagada: ahora confirma la unidad de trabajo (ver [ADR-0006](0006-replicacion-en-d365.md)).
   - El payload se guarda como `object` y pierde el tipado. Es el costo de un outbox genérico.
   - El nombre de la cola queda escrito en Application.
   - Nadie limpia las filas ya enviadas. Si el volumen lo pide, lo hará el barrido del Worker.

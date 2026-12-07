@@ -12,6 +12,7 @@
     <File Path="docs/adr/0003-closedxml-sobre-epplus.md" />
     <File Path="docs/adr/0004-imagen-base-debian.md" />
     <File Path="docs/adr/0005-uso-outbox-transaccional.md" />
+    <File Path="docs/adr/0006-replicacion-en-d365.md" />
   </Folder>
   <Folder Name="/docs/architecture/">
     <File Path="docs/architecture/arquitectura.md" />
