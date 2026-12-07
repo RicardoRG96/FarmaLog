@@ -16,14 +16,12 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         private ResultadoReplicacionMessageDispatcher _dispatcher = null!;
 
         [TestInitialize]
-        public async Task Initialize()
+        public void Initialize()
         {
             _solicitud = CreateRecibida();
 
             InMemorySolicitudRepository repository = new();
-            UnitOfWorkSpy unitOfWork = new();
             repository.Add(_solicitud);
-            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, new UnitOfWorkSpy());
             _dispatcher = new(new ResultadoReplicacionMessageHandler(applicationHandler));
