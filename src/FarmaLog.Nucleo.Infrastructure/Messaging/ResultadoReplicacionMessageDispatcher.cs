@@ -5,7 +5,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
     public sealed class ResultadoReplicacionMessageDispatcher(
         ResultadoReplicacionMessageHandler messageHandler)
     {
-        private static readonly string[] KnownResultados = ["Aceptada", "Rechazada"];
+        private static readonly string[] KnownResultados = 
+            [ResultadoReplicacionValues.Aceptada, ResultadoReplicacionValues.Rechazada];
 
         public async Task<MessageDestination> DispatchAsync(string body, string? correlationId, CancellationToken ct)
         {
@@ -46,7 +47,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
         }
 
         private static bool IsImpossibleCombination(ResultadoReplicacionMessage message) =>
-            (message.Resultado == "Aceptada" && message.MotivosDeRechazo.Count > 0) ||
-            (message.Resultado == "Rechazada" && message.NumeroPedidoD365 is not null);
+            (message.Resultado == ResultadoReplicacionValues.Aceptada && message.MotivosDeRechazo.Count > 0) ||
+            (message.Resultado == ResultadoReplicacionValues.Rechazada && message.NumeroPedidoD365 is not null);
     }
 }

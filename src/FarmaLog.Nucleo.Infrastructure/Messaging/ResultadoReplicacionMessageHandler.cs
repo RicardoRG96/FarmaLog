@@ -31,8 +31,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
             Guid solicitudId, ResultadoReplicacionMessage message) =>
             new(solicitudId, message.Resultado switch
             {
-                "Aceptada" => new ResultadoReplicacion.Aceptada(message.NumeroPedidoD365!),
-                "Rechazada" => new ResultadoReplicacion.Rechazada(message.MotivosDeRechazo),
+                ResultadoReplicacionValues.Aceptada => new ResultadoReplicacion.Aceptada(message.NumeroPedidoD365!),
+                ResultadoReplicacionValues.Rechazada => new ResultadoReplicacion.Rechazada(message.MotivosDeRechazo),
                 _ => throw new UnreachableException()
             });
     }

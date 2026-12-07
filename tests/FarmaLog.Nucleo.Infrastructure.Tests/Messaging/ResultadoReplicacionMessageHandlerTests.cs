@@ -15,7 +15,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             //Arrange
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
             ResultadoReplicacionMessage message = new(
-                "Aceptada",
+                ResultadoReplicacionValues.Aceptada,
                 "PV-00001",
                 "53",
                 "123456789",
@@ -42,7 +42,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             //Arrange
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
             ResultadoReplicacionMessage message = new(
-                "Rechazada",
+                ResultadoReplicacionValues.Rechazada,
                 null,
                 "53",
                 "123456789",
@@ -70,7 +70,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         {
             //Arrange
             ResultadoReplicacionMessage message = new(
-                "Rechazada",
+                ResultadoReplicacionValues.Rechazada,
                 null,
                 "53",
                 "123456789",
@@ -94,7 +94,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             //Arrange
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
             ResultadoReplicacionMessage message = new(
-                "Aceptada",
+                ResultadoReplicacionValues.Aceptada,
                 "PV-00002",
                 "53",
                 "123456789",
