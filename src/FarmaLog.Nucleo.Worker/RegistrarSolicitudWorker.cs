@@ -20,8 +20,8 @@ namespace FarmaLog.Nucleo.Worker
                     MaxConcurrentCalls = 1
                 });
 
-            processor.ProcessMessageAsync += ProcesarMensajeAsync;
-            processor.ProcessErrorAsync += ProcesarErrorAsync;
+            processor.ProcessMessageAsync += ProcessMessageAsync;
+            processor.ProcessErrorAsync += ProcessErrorAsync;
 
             await processor.StartProcessingAsync(stoppingToken);
             logger.LogInformation("Escuchando la cola {Queue}.", QueueName);
@@ -38,7 +38,7 @@ namespace FarmaLog.Nucleo.Worker
             await processor.StopProcessingAsync(CancellationToken.None);
         }
 
-        private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
+        private async Task ProcessMessageAsync(ProcessMessageEventArgs args)
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             RegistrarSolicitudMessageDispatcher dispatcher =
@@ -80,7 +80,7 @@ namespace FarmaLog.Nucleo.Worker
             }
         }
 
-        private Task ProcesarErrorAsync(ProcessErrorEventArgs args)
+        private Task ProcessErrorAsync(ProcessErrorEventArgs args)
         {
             logger.LogError(args.Exception,
                 "Error de transporte en {ErrorSource} de {EntityPath}.",
