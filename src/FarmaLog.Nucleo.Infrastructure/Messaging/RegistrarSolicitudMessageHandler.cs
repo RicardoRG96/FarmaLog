@@ -1,22 +1,30 @@
-﻿using FarmaLog.Nucleo.Application.Ports;
-using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
+﻿using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
 using FarmaLog.Nucleo.Domain.Common;
+using System.Diagnostics;
 
 namespace FarmaLog.Nucleo.Infrastructure.Messaging
 {
     public sealed class RegistrarSolicitudMessageHandler(RegistrarSolicitudDeIngresoHandler handler)
     {
-        public async Task<MessageDestination> Handle(
+        public async Task<MessageDestination> HandleAsync(
             RegistrarSolicitudMessage message, CancellationToken cancellationToken)
         {
             try
             {
-                await handler.Handle(Map(message));
-                return MessageDestination.Completar;
+                RegistrarSolicitudDeIngresoOutcome outcome = 
+                    await handler.HandleAsync(Map(message), cancellationToken);
+
+                return outcome switch
+                {
+                    RegistrarSolicitudDeIngresoOutcome.Registered => MessageDestination.Complete,
+                    // Idempotencia de delivery (#13): el duplicado es un no-op, no un error
+                    RegistrarSolicitudDeIngresoOutcome.AlreadyRegistered => MessageDestination.Complete,
+                    _ => throw new UnreachableException()
+                };
             }
             catch (DomainException)
             {
-                return MessageDestination.DescartarADeadLetter;
+                return MessageDestination.DeadLetter;
             }
         }
 

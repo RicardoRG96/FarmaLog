@@ -1,29 +1,22 @@
 ﻿using FarmaLog.Nucleo.Application.Ports;
 using FarmaLog.Nucleo.Domain.Solicitudes;
+using System.Diagnostics;
 
 namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
 {
-    public sealed class RegistrarSolicitudDeIngresoHandler
+    public sealed class RegistrarSolicitudDeIngresoHandler(
+        ISolicitudRepository repository,
+        IClock clock,
+        IIdGenerator generator,
+        IDomainEventDispatcher eventDispatcher,
+        IUnitOfWork unitOfWork)
     {
-        private readonly IRepositorioDeSolicitudes _repositorio;
-        private readonly IReloj _reloj;
-        private readonly IGeneradorDeIdentificadores _generador;
-
-        public RegistrarSolicitudDeIngresoHandler(
-            IRepositorioDeSolicitudes repositorio, 
-            IReloj reloj, 
-            IGeneradorDeIdentificadores generador)
+        public async Task<RegistrarSolicitudDeIngresoOutcome> HandleAsync(
+            RegistrarSolicitudDeIngresoCommand command, CancellationToken cancellationToken)
         {
-            _repositorio = repositorio;
-            _reloj = reloj;
-            _generador = generador;
-        }
+            DateOnly hoy = clock.Hoy;
 
-        public async Task Handle(RegistrarSolicitudDeIngresoCommand command)
-        {
-            DateOnly hoy = _reloj.Hoy;
-
-            Guid id = _generador.Nuevo();
+            Guid id = generator.NewId();
 
             IReadOnlyCollection<LineaSolicitud> lineas = command.Lineas
                 .Select(x => LineaSolicitud.Create(x.Sku, x.Cantidad, x.EstadoInventario, x.Lote))
@@ -36,7 +29,7 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
                 DireccionDespacho.Create(command.DireccionDespacho),
                 TipoOrdenVenta.Create(command.TipoOrdenVenta),
                 command.EsCenabast,
-                MapearDocumentoCenabast(command.DocumentoVentaCenabast),
+                MapDocumentoCenabast(command.DocumentoVentaCenabast),
                 lineas,
                 command.Observacion,
                 command.FechaEntregaSolicitada,
@@ -45,10 +38,21 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
                 command.OrdenCompra,
                 command.Urgencia);
 
-            await _repositorio.Guardar(solicitud);
+            await eventDispatcher.DispatchAsync(solicitud.DomainEvents, cancellationToken);
+
+            repository.Add(solicitud);
+
+            SaveResult saveResult = await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return saveResult switch
+            {
+                SaveResult.Saved => RegistrarSolicitudDeIngresoOutcome.Registered,
+                SaveResult.AlreadyExists => RegistrarSolicitudDeIngresoOutcome.AlreadyRegistered,
+                _ => throw new UnreachableException()
+            };
         }
 
-        private static DocumentoVentaCenabast? MapearDocumentoCenabast(string? valor) =>
-            valor is null ? null : DocumentoVentaCenabast.Create(valor);
+        private static DocumentoVentaCenabast? MapDocumentoCenabast(string? value) =>
+            value is null ? null : DocumentoVentaCenabast.Create(value);
     }
 }

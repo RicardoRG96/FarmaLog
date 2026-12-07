@@ -1,13 +1,14 @@
-﻿using FarmaLog.Nucleo.Domain.Solicitudes;
+﻿using FarmaLog.Nucleo.Domain.Common;
+using FarmaLog.Nucleo.Domain.Solicitudes;
+using FarmaLog.Nucleo.Domain.Solicitudes.Events;
 using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
-using Microsoft.Extensions.Time.Testing;
 
 namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 {
     [TestClass]
     public class SolicitudDeIngresoPedidoTests
     {
-        public static SolicitudDeIngresoPedido CrearSolicitud(
+        public static SolicitudDeIngresoPedido CreateSolicitud(
             Guid? id = null,
             CodigoLaboratorio codigoLaboratorio = null,
             CuentaCliente cuentaCliente = null,
@@ -30,7 +31,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 tipoOrdenVenta ?? TipoOrdenVenta.Create("23F1"),
                 esCenabast,
                 documentoVentaCenabast,
-                lineas ?? CrearLineas(1),
+                lineas ?? CreateLineas(1),
                 observacion,
                 fechaEntrega,
                 hoy ?? new DateOnly(2026, 7, 27),
@@ -38,10 +39,11 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 ordenCompra,
                 urgencia);
 
-        private static SolicitudDeIngresoPedido RehidratarSolicitud(
+        private static SolicitudDeIngresoPedido RehydrateSolicitud(
             EstadoSolicitud estado,
             IReadOnlyCollection<string>? motivos = null,
-            Guid? id = null)
+            Guid? id = null,
+            string? numeroPedidoD365 = null)
             => SolicitudDeIngresoPedido.Rehidratar(
                 id ?? Guid.Parse("11111111-1111-1111-1111-111111111111"),
                 CodigoLaboratorio.Create("23"),
@@ -50,26 +52,33 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 TipoOrdenVenta.Create("23F1"),
                 false,
                 null,
-                CrearLineas(1),
+                CreateLineas(1),
                 null,
                 new DateOnly(2026, 7, 27),
                 NumeroDelivery.Create("123456789"),
                 null,
                 false,
                 estado,
-                motivos ?? []);
+                motivos ?? [],
+                numeroPedidoD365);
 
-        private static IReadOnlyCollection<LineaSolicitud> CrearLineas(int cantidad) =>
+        private static IReadOnlyCollection<LineaSolicitud> CreateLineas(int cantidad) =>
             Enumerable.Range(1, cantidad)
                 .Select(i => LineaSolicitud.Create($"SKU-{i}", 1, "DISPONIBLE", null))
                 .ToArray();
+
+        private static IEnumerable<object?[]> MotivosAusentes =>
+        [
+            [null],
+            [Array.Empty<string>()]
+        ];
 
         [TestMethod]
         public void SolicitudDeIngresoPedido_ShouldThrow_When_EsCenabastIsTrueButDocumentoVentaCenabastIsNull()
         {
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(esCenabast: true));
+                () => CreateSolicitud(esCenabast: true));
         }
 
         [TestMethod]
@@ -80,7 +89,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(documentoVentaCenabast: documentoVentaCenabast));
+                () => CreateSolicitud(documentoVentaCenabast: documentoVentaCenabast));
         }
 
         [TestMethod]
@@ -88,10 +97,10 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         {
             //Arrange
             DocumentoVentaCenabast documentoVentaCenabast = DocumentoVentaCenabast.Create("123456789");
-            
+
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(
-                esCenabast: true, 
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(
+                esCenabast: true,
                 documentoVentaCenabast: documentoVentaCenabast);
 
             //Assert
@@ -103,7 +112,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldConstruct_When_EsCenabastIsFalseAndDocumentoVentaCenabastIsNull()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
 
             //Assert
             Assert.IsNull(solicitud.DocumentoVentaCenabast);
@@ -118,28 +127,28 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(lineas: emptyLineas));
+                () => CreateSolicitud(lineas: emptyLineas));
         }
 
         [TestMethod]
         public void SolicitudDeIngresoPedido_ShouldThrow_When_ThereAreMoreThan15Lineas()
         {
             //Arrange
-            IReadOnlyCollection<LineaSolicitud> lineas = CrearLineas(16);
+            IReadOnlyCollection<LineaSolicitud> lineas = CreateLineas(16);
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(lineas: lineas));
+                () => CreateSolicitud(lineas: lineas));
         }
 
         [TestMethod]
         public void SolicitudDeIngresoPedido_ShouldConstruct_When_ThereAre15Lineas()
         {
             //Arrange
-            IReadOnlyCollection<LineaSolicitud> lineas = CrearLineas(15);
+            IReadOnlyCollection<LineaSolicitud> lineas = CreateLineas(15);
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(lineas: lineas);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(lineas: lineas);
 
             //Assert
             Assert.IsNotNull(solicitud);
@@ -154,7 +163,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(observacion: observacion));
+                () => CreateSolicitud(observacion: observacion));
         }
 
         [TestMethod]
@@ -164,7 +173,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             string observacion = new string('A', 300);
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(observacion: observacion);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(observacion: observacion);
 
             //Assert
             Assert.IsNotNull(solicitud);
@@ -180,7 +189,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(fechaEntrega: fechaEntrega));
+                () => CreateSolicitud(fechaEntrega: fechaEntrega));
         }
 
         [TestMethod]
@@ -190,7 +199,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             DateOnly fechaEntrega = new DateOnly(2026, 7, 27);
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(fechaEntrega: fechaEntrega);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(fechaEntrega: fechaEntrega);
 
             //Assert
             Assert.AreEqual(fechaEntrega, solicitud.FechaEntregaSolicitada);
@@ -203,7 +212,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             DateOnly fechaEntrega = new DateOnly(2026, 7, 28);
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(fechaEntrega: fechaEntrega);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(fechaEntrega: fechaEntrega);
 
             //Assert
             Assert.AreEqual(fechaEntrega, solicitud.FechaEntregaSolicitada);
@@ -216,7 +225,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             DateOnly hoy = new DateOnly(2026, 7, 27);
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(hoy: hoy);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(hoy: hoy);
 
             //Assert
             Assert.AreEqual(hoy, solicitud.FechaEntregaSolicitada);
@@ -229,7 +238,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             NumeroDelivery numeroDelivery = NumeroDelivery.Create("123456789");
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(numeroDelivery: numeroDelivery);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(numeroDelivery: numeroDelivery);
 
             //Assert
             Assert.AreSame(numeroDelivery, solicitud.NumeroDelivery);
@@ -242,7 +251,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             string ordenCompra = "123456789";
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(ordenCompra: ordenCompra);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(ordenCompra: ordenCompra);
 
             //Assert
             Assert.AreEqual(ordenCompra, solicitud.OrdenCompra);
@@ -252,7 +261,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldConstruct_When_OrdenCompraIsNull()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
 
             //Assert
             Assert.IsNull(solicitud.OrdenCompra);
@@ -262,7 +271,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldConstruct_When_UrgenciaIsTrue()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(urgencia: true);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(urgencia: true);
 
             //Assert
             Assert.IsTrue(solicitud.Urgencia);
@@ -281,7 +290,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     TipoOrdenVenta.Create("23F1"),
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -325,7 +334,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     TipoOrdenVenta.Create("23F1"),
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -347,7 +356,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     TipoOrdenVenta.Create("23F1"),
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -369,7 +378,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     TipoOrdenVenta.Create("23F1"),
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -391,7 +400,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     null,
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -408,7 +417,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(cuentaCliente: cuentaCliente));
+                () => CreateSolicitud(cuentaCliente: cuentaCliente));
         }
 
         [TestMethod]
@@ -419,7 +428,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(direccionDespacho: direccionDespacho));
+                () => CreateSolicitud(direccionDespacho: direccionDespacho));
         }
 
         [TestMethod]
@@ -430,7 +439,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act + Assert
             Assert.ThrowsExactly<SolicitudInvalidaException>(
-                () => CrearSolicitud(tipoOrdenVenta: tipoOrdenVenta));
+                () => CreateSolicitud(tipoOrdenVenta: tipoOrdenVenta));
         }
 
         [TestMethod]
@@ -442,7 +451,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                 .ToList();
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(lineas: lineas);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(lineas: lineas);
             lineas.Add(LineaSolicitud.Create($"SKU-16", 1, "DISPONIBLE", null));
 
             //Assert
@@ -453,7 +462,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldConstruct_WithEstadoRecibida()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
@@ -463,10 +472,10 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldChangeEstadoToAceptada_When_AceptarIsCalled()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
 
             //Act
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
@@ -476,7 +485,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldChangeEstadoToRechazada_When_RechazarIsCalled()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             IReadOnlyCollection<string> motivos = ["Stock insuficiente de SKU-1"];
 
             //Act
@@ -490,7 +499,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldRecordMotivosDeRechazo_When_RechazarIsCalled()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             IReadOnlyCollection<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -508,7 +517,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldConstruct_WithoutMotivosDeRechazo()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
 
             //Assert
             Assert.IsEmpty(solicitud.MotivosDeRechazo);
@@ -518,7 +527,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldNotBeAffected_When_MotivosDeRechazoAreMutatedAfterRechazar()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             List<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -537,11 +546,11 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldKeepEstadoAceptada_When_AceptarIsCalledMoreThanOnce()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
-            solicitud.Aceptar();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            solicitud.Aceptar("PV-0000000001");
 
             //Act
-            solicitud.Aceptar();
+            solicitud.Aceptar("PV-0000000001");
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
@@ -551,7 +560,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldKeepEstadoRechazada_When_RechazarIsCalledMoreThanOnce()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             IReadOnlyCollection<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -570,7 +579,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldKeepMotivosDeRechazo_When_RechazarIsCalledAgainWithDifferentMotivos()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             IReadOnlyCollection<string> primerosMotivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -595,7 +604,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldThrow_When_AceptarIsCalledAndSolicitudHasEstadoRechazada()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
             IReadOnlyCollection<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -605,15 +614,15 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
 
             //Act +Assert
             Assert.ThrowsExactly<SolicitudYaResueltaException>(
-                () => solicitud.Aceptar());
+                () => solicitud.Aceptar("PV-0000000001"));
         }
 
         [TestMethod]
         public void SolicitudDeIngresoPedido_ShouldThrow_When_RechazarIsCalledAndSolicitudHasEstadoAceptada()
         {
             //Arrange
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud();
-            solicitud.Aceptar();
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            solicitud.Aceptar("PV-0000000001");
             IReadOnlyCollection<string> motivos =
             [
                 "Stock insuficiente de SKU-1",
@@ -632,7 +641,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             Guid expected = Guid.Parse("11111111-1111-1111-1111-111111111111");
 
             //Act
-            SolicitudDeIngresoPedido solicitud = CrearSolicitud(id: expected);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(id: expected);
 
             //Assert
             Assert.AreEqual(expected, solicitud.Id);
@@ -651,7 +660,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
                     TipoOrdenVenta.Create("23F1"),
                     false,
                     null,
-                    CrearLineas(1),
+                    CreateLineas(1),
                     null,
                     null,
                     new DateOnly(2026, 7, 27),
@@ -664,7 +673,7 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
         public void SolicitudDeIngresoPedido_ShouldPreserveEstado_When_IsRehidratada()
         {
             //Act
-            SolicitudDeIngresoPedido solicitud = RehidratarSolicitud(estado: EstadoSolicitud.Aceptada);
+            SolicitudDeIngresoPedido solicitud = RehydrateSolicitud(estado: EstadoSolicitud.Aceptada);
 
             //Assert
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
@@ -677,12 +686,155 @@ namespace FarmaLog.Nucleo.Domain.Tests.Solicitudes
             string[] motivos = ["El SKU no existe en el catálogo"];
 
             // Act
-            SolicitudDeIngresoPedido solicitud = RehidratarSolicitud(
+            SolicitudDeIngresoPedido solicitud = RehydrateSolicitud(
                 estado: EstadoSolicitud.Rechazada,
                 motivos: motivos);
 
             // Assert
             Assert.AreEqual("El SKU no existe en el catálogo", solicitud.MotivosDeRechazo.Single());
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_RaiseSolicitudDeIngresoRegistrada_When_Created()
+        {
+            //Arrange + Act
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+
+            //Assert
+            IDomainEvent domainEvent = Assert.ContainsSingle(solicitud.DomainEvents);
+            SolicitudDeIngresoRegistrada registrada =
+                Assert.IsInstanceOfType<SolicitudDeIngresoRegistrada>(domainEvent);
+            Assert.AreEqual(solicitud.Id, registrada.SolicitudId);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_HaveEmptyDomainEvents_When_IsRehidratada()
+        {
+            //Arrange + Act
+            SolicitudDeIngresoPedido solicitud = RehydrateSolicitud(estado: EstadoSolicitud.Aceptada);
+
+            //Assert
+            Assert.HasCount(0, solicitud.DomainEvents);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_RaiseEventWithResolvedFecha_When_FechaEntregaNull()
+        {
+            //Arrange + Act
+            DateOnly hoy = new(2026, 10, 14);
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud(fechaEntrega: null, hoy: hoy);
+
+            //Assert
+            IDomainEvent domainEvent = Assert.ContainsSingle(solicitud.DomainEvents);
+            SolicitudDeIngresoRegistrada registrada =
+                Assert.IsInstanceOfType<SolicitudDeIngresoRegistrada>(domainEvent);
+            Assert.AreEqual(hoy, registrada.FechaEntregaSolicitada);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_RecordNumeroPedidoD365_When_AceptarIsCalled()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+
+            //Act
+            solicitud.Aceptar("PV-0000000001");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        [DataRow(null)]
+        [DataRow("")]
+        [DataRow("    ")]
+        public void SolicitudDeIngresoPedido_Should_Throw_When_AceptarIsCalledWithoutNumeroPedidoD365(
+            string missingNumeroPedidoD365)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+
+            //Act + Assert
+            Assert.ThrowsExactly<AceptacionSinNumeroPedidoException>(() =>
+                solicitud.Aceptar(missingNumeroPedidoD365));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_Throw_When_AceptarIsCalledWithoutNumeroPedidoD365AndSolicitudHasEstadoAceptada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            solicitud.Aceptar("PV-0000000001");
+
+            //Act + Assert
+            Assert.ThrowsExactly<AceptacionSinNumeroPedidoException>(() =>
+                solicitud.Aceptar(""));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_KeepTheFirstNumeroPedidoD365_When_AceptarIsCalledMoreThanOnce()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            solicitud.Aceptar("PV-0000000001");
+
+            //Act
+            solicitud.Aceptar("PV-0000000002");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_Should_ThrowAndKeepNumeroPedidoD365Null_When_AceptarIsCalledAndSolicitudHasEstadoRechazada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            string[] motivos = ["El SKU no existe en el catálogo"];
+            solicitud.Rechazar(motivos);
+
+            //Act + Assert
+            Assert.ThrowsExactly<SolicitudYaResueltaException>(() =>
+                solicitud.Aceptar("PV-0000000001"));
+            Assert.IsNull(solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_ShouldPreserveNumeroPedidoD365_When_IsRehidratada()
+        {
+            //Act
+            SolicitudDeIngresoPedido solicitud = RehydrateSolicitud(
+                estado: EstadoSolicitud.Aceptada,
+                numeroPedidoD365: "PV-0000000001");
+
+            //Assert
+            Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
+        }
+
+        [TestMethod]
+        [DynamicData(nameof(MotivosAusentes))]
+        public void SolicitudDeIngresoPedido_ShouldThrow_When_RechazarIsCalledWithoutMotivos(
+            IReadOnlyCollection<string>? motivos)
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+
+            //Act + Assert
+            Assert.ThrowsExactly<RechazoSinMotivosException>(() =>
+                solicitud.Rechazar(motivos!));
+        }
+
+        [TestMethod]
+        public void SolicitudDeIngresoPedido_ShouldThrow_When_RechazarIsCalledWithoutMotivosAndSolicitudHasEstadoRechazada()
+        {
+            //Arrange
+            SolicitudDeIngresoPedido solicitud = CreateSolicitud();
+            string[] motivos = ["El SKU no existe en el catálogo"];
+            solicitud.Rechazar(motivos);
+
+            //Act + Assert
+            Assert.ThrowsExactly<RechazoSinMotivosException>(() =>
+                solicitud.Rechazar([]));
         }
     }
 }

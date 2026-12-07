@@ -8,68 +8,71 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
     public class RegistrarSolicitudMessageDispatcherTests
     {
         [TestMethod]
-        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDescartarADeadLetter_When_TheBodyIsNotValidJson()
+        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDeadLetter_When_TheBodyIsNotValidJson()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
             RegistrarSolicitudMessageDispatcher dispatcher = new(messageHandler);
-            string bodyRoto = "{ esto no es json }";
+            string brokenBody = "{ esto no es json }";
 
             //Act
-            MessageDestination destino = await dispatcher.DispatchAsync(bodyRoto, CancellationToken.None);
+            MessageDestination destination = await dispatcher.DispatchAsync(brokenBody, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.DescartarADeadLetter, destino);
-            Assert.HasCount(0, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDescartarADeadLetter_When_TheBodyDeserializesToNull()
+        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDeadLetter_When_TheBodyDeserializesToNull()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
             RegistrarSolicitudMessageDispatcher dispatcher = new(messageHandler);
-            string bodyNulo = "null";
+            string nullBody = "null";
 
             //Act
-            MessageDestination destino = await dispatcher.DispatchAsync(bodyNulo, CancellationToken.None);
+            MessageDestination destination = await dispatcher.DispatchAsync(nullBody, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.DescartarADeadLetter, destino);
-            Assert.HasCount(0, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDescartarADeadLetter_When_ARequiredFieldIsMissing()
+        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDeadLetter_When_ARequiredFieldIsMissing()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
             RegistrarSolicitudMessageDispatcher dispatcher = new(messageHandler);
-            string bodySinNumeroDelivery = """
+            string bodyWithoutNumeroDelivery = """
             {
                 "CodigoLaboratorio": "23",
                 "CuentaCliente": "23-0778903671",
@@ -88,29 +91,30 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             """;
 
             //Act
-            MessageDestination destino = await dispatcher.DispatchAsync(
-                bodySinNumeroDelivery, CancellationToken.None);
+            MessageDestination destination = await dispatcher.DispatchAsync(
+                bodyWithoutNumeroDelivery, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.DescartarADeadLetter, destino);
-            Assert.HasCount(0, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDescartarADeadLetter_When_TheMessageHasNoLines()
+        public async Task RegistrarSolicitudMessageDispatcher_ShouldReturnDeadLetter_When_TheMessageHasNoLines()
         {
             //Arrange
-            RepositorioDeSolicitudesEnMemoria repositorio = new();
-            RelojFijo reloj = new(new DateOnly(2026, 8, 1));
-            GeneradorDeIdentificadoresFijo generador = new(
+            InMemorySolicitudRepository repository = new();
+            FixedClock clock = new(new DateOnly(2026, 8, 1));
+            FixedIdGenerator generator = new(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
+            DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repositorio, reloj, generador);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
             RegistrarSolicitudMessageDispatcher dispatcher = new(messageHandler);
-            string bodySinLineas = """
+            string bodyWithoutLines = """
             {
                 "CodigoLaboratorio": "23",
                 "NumeroDelivery": "123456789",
@@ -127,12 +131,12 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             """;
 
             //Act
-            MessageDestination destino = await dispatcher.DispatchAsync(
-                bodySinLineas, CancellationToken.None);
+            MessageDestination destination = await dispatcher.DispatchAsync(
+                bodyWithoutLines, CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(MessageDestination.DescartarADeadLetter, destino);
-            Assert.HasCount(0, repositorio.Guardadas);
+            Assert.AreEqual(MessageDestination.DeadLetter, destination);
+            Assert.HasCount(0, repository.Added);
         }
 
     }

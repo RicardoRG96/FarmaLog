@@ -64,6 +64,10 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<string>("NumeroPedidoD365")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("Observacion")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
@@ -87,6 +91,36 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UX_Solicitudes_Laboratorio_Delivery");
 
                     b.ToTable("Solicitudes", (string)null);
+                });
+
+            modelBuilder.Entity("FarmaLog.Nucleo.Infrastructure.Persistence.OutboxEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Destination")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<string>("MessageId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Outbox", (string)null);
                 });
 
             modelBuilder.Entity("FarmaLog.Nucleo.Domain.Solicitudes.SolicitudDeIngresoPedido", b =>

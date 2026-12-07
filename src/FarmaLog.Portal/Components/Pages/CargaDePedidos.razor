@@ -80,9 +80,9 @@
         <option value="">— Seleccione —</option>
         @if (_laboratorio is not null)
         {
-            @foreach (var sufijo in Sufijos)
+            @foreach (var suffix in Sufijos)
             {
-                var codigo = $"{_laboratorio}{sufijo}";
+                var codigo = $"{_laboratorio}{suffix}";
                 <option value="@codigo">@codigo</option>
             }
         }

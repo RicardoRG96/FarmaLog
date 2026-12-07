@@ -31,13 +31,13 @@ app.MapPost("/cargas", async (
     IFormFile archivo,
     [FromForm] string codigoLaboratorio,
     [FromForm] string tipoOrdenVenta,
-    PlanillaReader reader, CargaProcessor procesador, CancellationToken ct) =>
+    PlanillaReader reader, CargaProcessor processor, CancellationToken ct) =>
 {
     using MemoryStream buffer = new();
     await archivo.CopyToAsync(buffer, ct);
     buffer.Position = 0;
 
-    ProcessingResult result = await procesador.ProcesarAsync(
+    ProcessingResult result = await processor.ProcesarAsync(
         buffer, codigoLaboratorio, tipoOrdenVenta, ct);
 
     return Results.Ok(new CargaResponse(result.PublishedPedidos, result.Errors));

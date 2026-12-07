@@ -6,18 +6,18 @@ namespace FarmaLog.Ingesta.Tests.Planilla
     public class PedidoGrouperTests
     {
         [TestMethod]
-        public void AgrupadorDePedidos_Should_GroupRowsSharingDeliveryNumber()
+        public void PedidoGrouper_Should_GroupRowsSharingDeliveryNumber()
         {
             //Arrange
-            PlanillaRow[] filas =
+            PlanillaRow[] rows =
             [
-                PlanillaRows.One(numeroDeFila: 2, delivery: "DEL-1", sku: "SKU-A"),
-                PlanillaRows.One(numeroDeFila: 3, delivery: "DEL-2", sku: "SKU-B"),
-                PlanillaRows.One(numeroDeFila: 4, delivery: "DEL-1", sku: "SKU-C"),
+                PlanillaRows.One(rowNumber: 2, delivery: "DEL-1", sku: "SKU-A"),
+                PlanillaRows.One(rowNumber: 3, delivery: "DEL-2", sku: "SKU-B"),
+                PlanillaRows.One(rowNumber: 4, delivery: "DEL-1", sku: "SKU-C"),
             ];
 
             //Act
-            IReadOnlyList<PedidoGroup> pedidos = PedidoGrouper.Group(filas);
+            IReadOnlyList<PedidoGroup> pedidos = PedidoGrouper.Group(rows);
 
             //Assert
             Assert.HasCount(2, pedidos);
@@ -25,18 +25,18 @@ namespace FarmaLog.Ingesta.Tests.Planilla
         }
 
         [TestMethod]
-        public void AgrupadorDePedidos_Should_PreserveFirstAppearanceOrder()
+        public void PedidoGrouper_Should_PreserveFirstAppearanceOrder()
         {
             //Arrange
-            PlanillaRow[] filas =
+            PlanillaRow[] rows =
             [
-                PlanillaRows.One(numeroDeFila: 2, delivery: "DEL-9"),
-                PlanillaRows.One(numeroDeFila: 3, delivery: "DEL-1"),
-                PlanillaRows.One(numeroDeFila: 4, delivery: "DEL-9"),
+                PlanillaRows.One(rowNumber: 2, delivery: "DEL-9"),
+                PlanillaRows.One(rowNumber: 3, delivery: "DEL-1"),
+                PlanillaRows.One(rowNumber: 4, delivery: "DEL-9"),
             ];
 
             //Act
-            IReadOnlyList<PedidoGroup> pedidos = PedidoGrouper.Group(filas);
+            IReadOnlyList<PedidoGroup> pedidos = PedidoGrouper.Group(rows);
 
             //Assert
             CollectionAssert.AreEqual(

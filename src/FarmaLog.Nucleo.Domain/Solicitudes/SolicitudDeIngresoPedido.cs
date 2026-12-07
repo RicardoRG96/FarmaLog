@@ -1,4 +1,6 @@
-﻿using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
+﻿using FarmaLog.Nucleo.Domain.Common;
+using FarmaLog.Nucleo.Domain.Solicitudes.Events;
+using FarmaLog.Nucleo.Domain.Solicitudes.Exceptions;
 
 namespace FarmaLog.Nucleo.Domain.Solicitudes
 {
@@ -24,8 +26,11 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
         public EstadoSolicitud Estado { get; private set; }
         private readonly List<string> _motivosDeRechazo = [];
         public IReadOnlyCollection<string> MotivosDeRechazo => _motivosDeRechazo.AsReadOnly();
+        private readonly List<IDomainEvent> _domainEvents = [];
+        public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+        public string? NumeroPedidoD365 { get; private set; }
 
-        #pragma warning disable CS8618 // EF Core materializa los campos por reflexión
+#pragma warning disable CS8618 // EF Core materializa los campos por reflexión
         private SolicitudDeIngresoPedido() { }
         #pragma warning restore CS8618
 
@@ -44,7 +49,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             string? ordenCompra,
             bool urgencia,
             EstadoSolicitud estado,
-            IReadOnlyCollection<string> motivosDeRechazo)
+            IReadOnlyCollection<string> motivosDeRechazo,
+            string? numeroPedidoD365)
         {
             Id = id;
             CodigoLaboratorio = codigoLaboratorio;
@@ -61,6 +67,7 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             Urgencia = urgencia;
             Estado = estado;
             _motivosDeRechazo.AddRange(motivosDeRechazo);
+            NumeroPedidoD365 = numeroPedidoD365;
         }
 
         public static SolicitudDeIngresoPedido Create(
@@ -114,22 +121,41 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
 
             DateOnly fechaEntregaFinal = fechaEntrega ?? hoy;
 
-            return new SolicitudDeIngresoPedido(
+            SolicitudDeIngresoPedido solicitud = new(
                 id,
                 codigoLaboratorio,
                 cuentaCliente,
                 direccionDespacho,
                 tipoOrdenVenta,
-                esCenabast, 
-                documentoVentaCenabast, 
-                lineas, 
-                observacion, 
+                esCenabast,
+                documentoVentaCenabast,
+                lineas,
+                observacion,
                 fechaEntregaFinal,
                 numeroDelivery,
                 ordenCompra,
                 urgencia,
                 EstadoSolicitud.Recibida,
-                []);
+                [],
+                null);
+
+            solicitud._domainEvents.Add(
+                new SolicitudDeIngresoRegistrada(
+                    SolicitudId: solicitud.Id,
+                    CodigoLaboratorio: solicitud.CodigoLaboratorio,
+                    CuentaCliente: solicitud.CuentaCliente,
+                    DireccionDespacho: solicitud.DireccionDespacho,
+                    TipoOrdenVenta: solicitud.TipoOrdenVenta,
+                    EsCenabast: solicitud.EsCenabast,
+                    DocumentoVentaCenabast: solicitud.DocumentoVentaCenabast,
+                    Lineas: solicitud.Lineas.ToArray(),
+                    Observacion: solicitud.Observacion,
+                    FechaEntregaSolicitada: solicitud.FechaEntregaSolicitada,
+                    NumeroDelivery: solicitud.NumeroDelivery,
+                    OrdenCompra: solicitud.OrdenCompra,
+                    Urgencia: solicitud.Urgencia));
+
+            return solicitud;
         }
 
         private static void VerificarPertenenciaAlLaboratorio(
@@ -163,7 +189,8 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             string? ordenCompra,
             bool urgencia,
             EstadoSolicitud estado,
-            IReadOnlyCollection<string> motivosDeRechazo)
+            IReadOnlyCollection<string> motivosDeRechazo,
+            string? numeroPedidoD365)
             => new(
                 id,
                 codigoLaboratorio,
@@ -179,10 +206,17 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
                 ordenCompra,
                 urgencia,
                 estado,
-                motivosDeRechazo);
+                motivosDeRechazo,
+                numeroPedidoD365);
 
-        public void Aceptar()
+        public void Aceptar(string numeroPedidoD365)
         {
+            if (string.IsNullOrWhiteSpace(numeroPedidoD365))
+            {
+                throw new AceptacionSinNumeroPedidoException(
+                    "La solicitud no puede aceptarse sin número de pedido de D365");
+            }
+
             if (Estado == EstadoSolicitud.Aceptada)
             {
                 return;
@@ -195,15 +229,22 @@ namespace FarmaLog.Nucleo.Domain.Solicitudes
             }
 
             Estado = EstadoSolicitud.Aceptada;
+            NumeroPedidoD365 = numeroPedidoD365;
         }
 
         public void Rechazar(IReadOnlyCollection<string> motivos)
         {
+            if (motivos is null || motivos.Count == 0)
+            {
+                throw new RechazoSinMotivosException(
+                    "La solicitud no puede rechazarse sin motivos de rechazo.");
+            }
+
             if (Estado == EstadoSolicitud.Rechazada)
             {
                 return;
             }
-            
+
             if (Estado == EstadoSolicitud.Aceptada)
             {
                 throw new SolicitudYaResueltaException(

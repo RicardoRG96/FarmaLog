@@ -8,23 +8,23 @@ namespace FarmaLog.Nucleo.Worker
         IServiceScopeFactory scopeFactory,
         ILogger<RegistrarSolicitudWorker> logger) : BackgroundService
     {
-        private const string NombreDeLaCola = "registrar-solicitud-ingreso";
+        private const string QueueName = "registrar-solicitud-ingreso";
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await using ServiceBusProcessor processor = client.CreateProcessor(
-                NombreDeLaCola,
+                QueueName,
                 new ServiceBusProcessorOptions
                 {
                     AutoCompleteMessages = false,
                     MaxConcurrentCalls = 1
                 });
 
-            processor.ProcessMessageAsync += ProcesarMensajeAsync;
-            processor.ProcessErrorAsync += ProcesarErrorAsync;
+            processor.ProcessMessageAsync += ProcessMessageAsync;
+            processor.ProcessErrorAsync += ProcessErrorAsync;
 
             await processor.StartProcessingAsync(stoppingToken);
-            logger.LogInformation("Escuchando la cola {Cola}.", NombreDeLaCola);
+            logger.LogInformation("Escuchando la cola {Queue}.", QueueName);
 
             try
             {
@@ -38,17 +38,17 @@ namespace FarmaLog.Nucleo.Worker
             await processor.StopProcessingAsync(CancellationToken.None);
         }
 
-        private async Task ProcesarMensajeAsync(ProcessMessageEventArgs args)
+        private async Task ProcessMessageAsync(ProcessMessageEventArgs args)
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
             RegistrarSolicitudMessageDispatcher dispatcher =
                 scope.ServiceProvider.GetRequiredService<RegistrarSolicitudMessageDispatcher>();
 
-            MessageDestination destino;
+            MessageDestination destination;
 
             try
             {
-                destino = await dispatcher.DispatchAsync(
+                destination = await dispatcher.DispatchAsync(
                     args.Message.Body.ToString(), args.CancellationToken);
             }
             catch (Exception ex)
@@ -59,31 +59,31 @@ namespace FarmaLog.Nucleo.Worker
                 // (lo hace siempre, sin importar AutoCompleteMessages) y lo reentregue
                 // al instante, quemando los tres intentos en segundos.
                 logger.LogError(ex,
-                    "Falla no clasificada procesando {MessageId} (intento {Intento}). Se deja expirar el lock.",
+                    "Falla no clasificada procesando {MessageId} (intento {DeliveryCount}). Se deja expirar el lock.",
                     args.Message.MessageId, args.Message.DeliveryCount);
                 return;
             }
 
-            switch (destino)
+            switch (destination)
             {
-                case MessageDestination.Completar:
+                case MessageDestination.Complete:
                     await args.CompleteMessageAsync(args.Message, args.CancellationToken);
                     break;
 
-                case MessageDestination.DescartarADeadLetter:
+                case MessageDestination.DeadLetter:
                     await args.DeadLetterMessageAsync(
                         args.Message,
-                        "MensajeInvalido",
+                        "FallaDeterminista",
                         "Falla determinista: el mensaje no puede procesarse en ningun reintento.",
                         args.CancellationToken);
                     break;
             }
         }
 
-        private Task ProcesarErrorAsync(ProcessErrorEventArgs args)
+        private Task ProcessErrorAsync(ProcessErrorEventArgs args)
         {
             logger.LogError(args.Exception,
-                "Error de transporte en {Origen} de {Entidad}.",
+                "Error de transporte en {ErrorSource} de {EntityPath}.",
                 args.ErrorSource, args.EntityPath);
             return Task.CompletedTask;
         }
