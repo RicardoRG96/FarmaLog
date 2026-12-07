@@ -24,7 +24,7 @@ namespace FarmaLog.Nucleo.Worker
             processor.ProcessErrorAsync += ProcesarErrorAsync;
 
             await processor.StartProcessingAsync(stoppingToken);
-            logger.LogInformation("Escuchando la cola {Cola}.", QueueName);
+            logger.LogInformation("Escuchando la cola {Queue}.", QueueName);
 
             try
             {
@@ -59,7 +59,7 @@ namespace FarmaLog.Nucleo.Worker
                 // (lo hace siempre, sin importar AutoCompleteMessages) y lo reentregue
                 // al instante, quemando los tres intentos en segundos.
                 logger.LogError(ex,
-                    "Falla no clasificada procesando {MessageId} (intento {Intento}). Se deja expirar el lock.",
+                    "Falla no clasificada procesando {MessageId} (intento {DeliveryCount}). Se deja expirar el lock.",
                     args.Message.MessageId, args.Message.DeliveryCount);
                 return;
             }
@@ -73,7 +73,7 @@ namespace FarmaLog.Nucleo.Worker
                 case MessageDestination.DeadLetter:
                     await args.DeadLetterMessageAsync(
                         args.Message,
-                        "MensajeInvalido",
+                        "FallaDeterminista",
                         "Falla determinista: el mensaje no puede procesarse en ningun reintento.",
                         args.CancellationToken);
                     break;
@@ -83,7 +83,7 @@ namespace FarmaLog.Nucleo.Worker
         private Task ProcesarErrorAsync(ProcessErrorEventArgs args)
         {
             logger.LogError(args.Exception,
-                "Error de transporte en {Origen} de {Entidad}.",
+                "Error de transporte en {ErrorSource} de {EntityPath}.",
                 args.ErrorSource, args.EntityPath);
             return Task.CompletedTask;
         }
