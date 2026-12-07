@@ -30,6 +30,7 @@ jobs:
           dotnet test tests/FarmaLog.Nucleo.Domain.Tests --no-build --configuration Release
           dotnet test tests/FarmaLog.Nucleo.Application.Tests --no-build --configuration Release
           dotnet test tests/FarmaLog.Ingesta.Tests --no-build --configuration Release
+          dotnet test tests/FarmaLog.Replicacion.Tests --no-build --configuration Release
 
   pruebas-integracion:
     name: Pruebas de integración (SQL Server)
