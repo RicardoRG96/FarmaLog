@@ -38,7 +38,7 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
                 command.OrdenCompra,
                 command.Urgencia);
 
-            await eventDispatcher.DispatchAsync(solicitud.DomainEvents);
+            await eventDispatcher.DispatchAsync(solicitud.DomainEvents, cancellationToken);
 
             repository.Add(solicitud);
 

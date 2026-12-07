@@ -7,7 +7,6 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
     public sealed class EfUnitOfWork(NucleoDbContext context) : IUnitOfWork
     {
         private const int UniqueIndexViolation = 2601;
-        private const int UniqueConstraintViolation = 2627;
 
         public async Task<SaveResult> SaveChangesAsync(CancellationToken ct = default)
         {
@@ -16,7 +15,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
                 await context.SaveChangesAsync(ct);
                 return SaveResult.Saved;
             }
-            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            catch (DbUpdateException exception) when (IsDeliveryDuplicated(exception))
             {
                 // Quien confirma deshace: sin esto, la fila del outbox quedaría Added (decisión 84)
                 context.ChangeTracker.Clear();
@@ -25,8 +24,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
         }
 
         // El único índice único del modelo es UX_Solicitudes_Laboratorio_Delivery
-        private static bool IsUniqueViolation(DbUpdateException exception) =>
+        private static bool IsDeliveryDuplicated(DbUpdateException exception) =>
             exception.InnerException is SqlException sql &&
-            sql.Number is UniqueIndexViolation or UniqueConstraintViolation;
+            sql.Number is UniqueIndexViolation;
     }
 }

@@ -2,6 +2,7 @@
 using FarmaLog.Nucleo.Domain.Solicitudes;
 using FarmaLog.Nucleo.Domain.Tests.Solicitudes;
 using FarmaLog.Nucleo.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using static FarmaLog.Nucleo.Application.Tests.Doubles.SolicitudMother;
 using static FarmaLog.Nucleo.Infrastructure.Tests.Persistence.SqlServerTestDatabase;
 
@@ -115,6 +116,23 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
             //Assert
             // Sin el Clear, la fila del outbox quedaría Added y un SaveChanges posterior la publicaría (decisión 84)
             Assert.IsEmpty(secondContext.ChangeTracker.Entries());
+        }
+
+        [TestMethod]
+        public async Task EfUnitOfWork_Should_PropagateTheException_When_TheSolicitudIdIsDuplicated()
+        {
+            //Arrange
+            await using NucleoDbContext firstContext = new(Options());
+            new SolicitudRepository(firstContext).Add(SolicitudDeIngresoPedidoTests.CreateSolicitud());
+            await new EfUnitOfWork(firstContext).SaveChangesAsync(CancellationToken.None);
+
+            await using NucleoDbContext secondContext = new(Options());
+            new SolicitudRepository(secondContext).Add(SolicitudDeIngresoPedidoTests.CreateSolicitud(
+                numeroDelivery: NumeroDelivery.Create("987654321")));
+
+            //Act + Assert
+            await Assert.ThrowsExactlyAsync<DbUpdateException>(
+                () => new EfUnitOfWork(secondContext).SaveChangesAsync(CancellationToken.None));
         }
     }
 }

@@ -22,7 +22,6 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
                 solicitud.Id, new ResultadoReplicacion.Aceptada("PV-0000000001"));
 
             repository.Add(solicitud);
-            SaveResult saveResult = await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act
             RegistrarResultadoDeReplicacionOutcome outcome = await handler.HandleAsync(command, CancellationToken.None);
@@ -31,7 +30,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
             Assert.AreEqual(RegistrarResultadoDeReplicacionOutcome.Registered, outcome);
             Assert.AreEqual(EstadoSolicitud.Aceptada, solicitud.Estado);
             Assert.AreEqual("PV-0000000001", solicitud.NumeroPedidoD365);
-            Assert.AreEqual(2, unitOfWork.SaveChangesCount);
+            Assert.AreEqual(1, unitOfWork.SaveChangesCount);
         }
 
         [TestMethod]
@@ -46,7 +45,6 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
                 solicitud.Id, new ResultadoReplicacion.Rechazada(["El articulo SKU-1 no existe"]));
 
             repository.Add(solicitud);
-            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act
             RegistrarResultadoDeReplicacionOutcome outcome = await handler.HandleAsync(command, CancellationToken.None);
@@ -56,7 +54,7 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
             Assert.AreEqual(EstadoSolicitud.Rechazada, solicitud.Estado);
             string motivo = Assert.ContainsSingle(solicitud.MotivosDeRechazo);
             Assert.AreEqual("El articulo SKU-1 no existe", motivo);
-            Assert.AreEqual(2, unitOfWork.SaveChangesCount);
+            Assert.AreEqual(1, unitOfWork.SaveChangesCount);
         }
 
         [TestMethod]
@@ -90,13 +88,12 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarResultadoDeReplica
                 solicitud.Id, new ResultadoReplicacion.Aceptada("PV-0000000001"));
 
             repository.Add(solicitud);
-            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act + Assert
             await Assert.ThrowsExactlyAsync<SolicitudYaResueltaException>(
                 () => handler.HandleAsync(command, CancellationToken.None));
 
-            Assert.AreEqual(1, unitOfWork.SaveChangesCount);
+            Assert.AreEqual(0, unitOfWork.SaveChangesCount);
         }
     }
 }
