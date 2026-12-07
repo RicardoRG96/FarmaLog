@@ -56,7 +56,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         [TestMethod]
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnComplete_When_TheMessageIsValidAndTheSolicitudExists()
         {
-            MessageDestination destination = await DispatchAsync(Body(ResultadoReplicacionValues.Aceptada, "PV-0001", []));
+            MessageDestination destination = await DispatchAsync(Body("Aceptada", "PV-0001", []));
 
             Assert.AreEqual(MessageDestination.Complete, destination);
             Assert.AreEqual(EstadoSolicitud.Aceptada, _solicitud.Estado);
@@ -81,7 +81,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_CorrelationIdIsNotValid(string? correlationId)
         {
             MessageDestination destination = await _dispatcher.DispatchAsync(
-                Body(ResultadoReplicacionValues.Aceptada, "PV-0001", []), correlationId, CancellationToken.None);
+                Body("Aceptada", "PV-0001", []), correlationId, CancellationToken.None);
 
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
             AssertSolicitudUntouched();
@@ -101,7 +101,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
         [TestMethod]
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_MotivosDeRechazoAreNull()
         {
-            MessageDestination destination = await DispatchAsync(Body(ResultadoReplicacionValues.Aceptada, "PV-0001", null));
+            MessageDestination destination = await DispatchAsync(Body("Aceptada", "PV-0001", null));
 
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
             AssertSolicitudUntouched();
@@ -114,15 +114,15 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             string? codigoLaboratorio, string? numeroDelivery)
         {
             MessageDestination destination = await DispatchAsync(
-                Body(ResultadoReplicacionValues.Aceptada, "PV-0001", [], codigoLaboratorio, numeroDelivery));
+                Body("Aceptada", "PV-0001", [], codigoLaboratorio, numeroDelivery));
 
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
             AssertSolicitudUntouched();
         }
 
         [TestMethod]
-        [DataRow(ResultadoReplicacionValues.Aceptada)]   // aceptada con motivos
-        [DataRow(ResultadoReplicacionValues.Rechazada)]  // rechazada con número
+        [DataRow("Aceptada")]   // aceptada con motivos
+        [DataRow("Rechazada")]  // rechazada con número
         public async Task ResultadoReplicacionMessageDispatcher_Should_ReturnDeadLetter_When_TheResultadoCombinationIsImpossible(string resultado)
         {
             MessageDestination destination = await DispatchAsync(Body(resultado, "PV-0001", [Motivo]));
