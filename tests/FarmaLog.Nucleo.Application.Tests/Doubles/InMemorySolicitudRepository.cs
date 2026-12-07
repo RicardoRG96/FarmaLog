@@ -19,5 +19,7 @@ namespace FarmaLog.Nucleo.Application.Tests.Doubles
         {
             return Task.FromResult(_saved.SingleOrDefault(s => s.Id == id));
         }
+
+        public void Add(SolicitudDeIngresoPedido solicitud) => _saved.Add(solicitud);
     }
 }

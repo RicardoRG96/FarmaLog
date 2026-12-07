@@ -32,6 +32,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Persistence
             return await context.Solicitudes.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
         }
 
+        public void Add(SolicitudDeIngresoPedido solicitud) => context.Solicitudes.Add(solicitud);
+
         private static bool IsDeliveryDuplicated(DbUpdateException exception) => 
             exception.InnerException is SqlException sql &&
             sql.Number is UniqueIndexViolation or UniqueConstraintViolation;

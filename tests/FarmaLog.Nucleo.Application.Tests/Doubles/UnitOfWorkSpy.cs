@@ -2,16 +2,14 @@
 
 namespace FarmaLog.Nucleo.Application.Tests.Doubles
 {
-    public sealed class UnitOfWorkSpy : IUnitOfWork
+    public sealed class UnitOfWorkSpy(SaveResult result = SaveResult.Saved) : IUnitOfWork
     {
-        private int _saveChangesCount = 0;
+        public int SaveChangesCount { get; private set; }
 
-        public int SaveChangesCount => _saveChangesCount;
-
-        public Task SaveChangesAsync(CancellationToken ct = default)
+        public Task<SaveResult> SaveChangesAsync(CancellationToken ct = default)
         {
-            _saveChangesCount++;
-            return Task.CompletedTask;
+            SaveChangesCount++;
+            return Task.FromResult(result);
         }
     }
 }

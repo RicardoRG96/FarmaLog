@@ -6,5 +6,6 @@ namespace FarmaLog.Nucleo.Application.Ports
     {
         Task<SaveResult> SaveAsync(SolicitudDeIngresoPedido solicitud, CancellationToken ct = default);
         Task<SolicitudDeIngresoPedido?> GetByIdAsync(Guid id, CancellationToken ct = default);
+        void Add(SolicitudDeIngresoPedido solicitud);
     }
 }
