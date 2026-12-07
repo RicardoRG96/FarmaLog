@@ -25,7 +25,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
             ResultadoReplicacionMessageHandler handler = new(applicationHandler);
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
+            repository.Add(solicitud);
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act
             MessageDestination destination = await handler.HandleAsync(solicitud.Id, message, CancellationToken.None);
@@ -52,7 +53,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, unitOfWork);
             ResultadoReplicacionMessageHandler handler = new(applicationHandler);
 
-            await repository.SaveAsync(solicitud, CancellationToken.None);
+            repository.Add(solicitud);
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act
             MessageDestination destination = await handler.HandleAsync(solicitud.Id, message, CancellationToken.None);
@@ -105,7 +107,9 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             ResultadoReplicacionMessageHandler handler = new(applicationHandler);
 
             solicitud.Rechazar(["El articulo SKU-1 no existe"]);
-            await repository.SaveAsync(solicitud, CancellationToken.None);
+
+            repository.Add(solicitud);
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             //Act
             MessageDestination destination = await handler.HandleAsync(solicitud.Id, message, CancellationToken.None);

@@ -15,7 +15,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Messaging
                 if (message is null || message.Lineas is null) 
                     return MessageDestination.DeadLetter;
 
-                return await messageHandler.Handle(message, ct);
+                return await messageHandler.HandleAsync(message, ct);
             }
             catch (JsonException)
             {

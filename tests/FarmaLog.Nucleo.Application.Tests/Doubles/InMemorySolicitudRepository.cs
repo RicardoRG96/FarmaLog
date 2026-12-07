@@ -5,21 +5,16 @@ namespace FarmaLog.Nucleo.Application.Tests.Doubles
 {
     public sealed class InMemorySolicitudRepository : ISolicitudRepository
     {
-        private readonly List<SolicitudDeIngresoPedido> _saved = new();
+        private readonly List<SolicitudDeIngresoPedido> _added = new();
 
-        public IReadOnlyList<SolicitudDeIngresoPedido> Saved => _saved;
+        // "Added", no "Saved": confirmar es trabajo de la unidad de trabajo
+        public IReadOnlyList<SolicitudDeIngresoPedido> Added => _added;
 
-        public Task<SaveResult> SaveAsync(SolicitudDeIngresoPedido solicitud, CancellationToken ct = default)
-        {
-            _saved.Add(solicitud);
-            return Task.FromResult(SaveResult.Saved);
-        }
+        public void Add(SolicitudDeIngresoPedido solicitud) => _added.Add(solicitud);
 
         public Task<SolicitudDeIngresoPedido?> GetByIdAsync(Guid id, CancellationToken ct = default)
         {
-            return Task.FromResult(_saved.SingleOrDefault(s => s.Id == id));
+            return Task.FromResult(_added.SingleOrDefault(s => s.Id == id));
         }
-
-        public void Add(SolicitudDeIngresoPedido solicitud) => _saved.Add(solicitud);
     }
 }

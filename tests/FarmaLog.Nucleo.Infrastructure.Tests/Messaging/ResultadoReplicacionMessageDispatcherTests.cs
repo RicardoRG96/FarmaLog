@@ -21,7 +21,9 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
             _solicitud = CreateRecibida();
 
             InMemorySolicitudRepository repository = new();
-            await repository.SaveAsync(_solicitud, CancellationToken.None);
+            UnitOfWorkSpy unitOfWork = new();
+            repository.Add(_solicitud);
+            await unitOfWork.SaveChangesAsync(CancellationToken.None);
 
             RegistrarResultadoDeReplicacionHandler applicationHandler = new(repository, new UnitOfWorkSpy());
             _dispatcher = new(new ResultadoReplicacionMessageHandler(applicationHandler));

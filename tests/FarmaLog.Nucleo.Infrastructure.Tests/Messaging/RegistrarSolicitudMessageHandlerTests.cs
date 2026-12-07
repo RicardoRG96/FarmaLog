@@ -31,16 +31,16 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler handler = new(applicationHandler);
 
             //Act
-            MessageDestination destination = await handler.Handle(message, CancellationToken.None);
+            MessageDestination destination = await handler.HandleAsync(message, CancellationToken.None);
 
             //Assert
             Assert.AreEqual(MessageDestination.Complete, destination);
-            Assert.HasCount(1, repository.Saved);
+            Assert.HasCount(1, repository.Added);
         }
 
         [TestMethod]
@@ -67,16 +67,16 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler handler = new(applicationHandler);
 
             //Act
-            MessageDestination destination = await handler.Handle(message, CancellationToken.None);
+            MessageDestination destination = await handler.HandleAsync(message, CancellationToken.None);
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.HasCount(0, repository.Saved);
+            Assert.HasCount(0, repository.Added);
         }
     }
 }

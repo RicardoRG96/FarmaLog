@@ -21,7 +21,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
             await using (NucleoDbContext writingContext = new(Options()))
             {
-                await new SolicitudRepository(writingContext).SaveAsync(solicitud, CancellationToken.None);
+                new SolicitudRepository(writingContext).Add(solicitud);
+                await new EfUnitOfWork(writingContext).SaveChangesAsync(CancellationToken.None);
             }
 
             await using NucleoDbContext context = new(Options());
@@ -47,7 +48,8 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
             SolicitudDeIngresoPedido solicitud = CreateRecibida();
             await using (NucleoDbContext writingContext = new(Options()))
             {
-                await new SolicitudRepository(writingContext).SaveAsync(solicitud, CancellationToken.None);
+                new SolicitudRepository(writingContext).Add(solicitud);
+                await new EfUnitOfWork(writingContext).SaveChangesAsync(CancellationToken.None);
             }
 
             await using NucleoDbContext context = new(Options());

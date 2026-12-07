@@ -17,7 +17,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
@@ -29,7 +29,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.HasCount(0, repository.Saved);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
@@ -42,7 +42,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
@@ -54,7 +54,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.HasCount(0, repository.Saved);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
@@ -67,7 +67,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
@@ -96,7 +96,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.HasCount(0, repository.Saved);
+            Assert.HasCount(0, repository.Added);
         }
 
         [TestMethod]
@@ -109,7 +109,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
                 Guid.Parse("11111111-1111-1111-1111-111111111111"));
             DomainEventDispatcherSpy eventDispatcher = new();
 
-            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler applicationHandler = new(repository, clock, generator, eventDispatcher, new UnitOfWorkSpy());
 
             RegistrarSolicitudMessageHandler messageHandler = new(applicationHandler);
 
@@ -136,7 +136,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Messaging
 
             //Assert
             Assert.AreEqual(MessageDestination.DeadLetter, destination);
-            Assert.HasCount(0, repository.Saved);
+            Assert.HasCount(0, repository.Added);
         }
 
     }

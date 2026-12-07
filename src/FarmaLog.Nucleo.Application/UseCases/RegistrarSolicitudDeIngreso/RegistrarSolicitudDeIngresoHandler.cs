@@ -1,32 +1,22 @@
 ﻿using FarmaLog.Nucleo.Application.Ports;
 using FarmaLog.Nucleo.Domain.Solicitudes;
+using System.Diagnostics;
 
 namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
 {
-    public sealed class RegistrarSolicitudDeIngresoHandler
+    public sealed class RegistrarSolicitudDeIngresoHandler(
+        ISolicitudRepository repository,
+        IClock clock,
+        IIdGenerator generator,
+        IDomainEventDispatcher eventDispatcher,
+        IUnitOfWork unitOfWork)
     {
-        private readonly ISolicitudRepository _repository;
-        private readonly IClock _clock;
-        private readonly IIdGenerator _generator;
-        private readonly IDomainEventDispatcher _eventDispatcher;
-
-        public RegistrarSolicitudDeIngresoHandler(
-            ISolicitudRepository repository, 
-            IClock clock, 
-            IIdGenerator generator,
-            IDomainEventDispatcher eventDispatcher)
+        public async Task<RegistrarSolicitudDeIngresoOutcome> HandleAsync(
+            RegistrarSolicitudDeIngresoCommand command, CancellationToken cancellationToken)
         {
-            _repository = repository;
-            _clock = clock;
-            _generator = generator;
-            _eventDispatcher = eventDispatcher;
-        }
+            DateOnly hoy = clock.Hoy;
 
-        public async Task Handle(RegistrarSolicitudDeIngresoCommand command)
-        {
-            DateOnly hoy = _clock.Hoy;
-
-            Guid id = _generator.NewId();
+            Guid id = generator.NewId();
 
             IReadOnlyCollection<LineaSolicitud> lineas = command.Lineas
                 .Select(x => LineaSolicitud.Create(x.Sku, x.Cantidad, x.EstadoInventario, x.Lote))
@@ -48,9 +38,18 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso
                 command.OrdenCompra,
                 command.Urgencia);
 
-            await _eventDispatcher.DispatchAsync(solicitud.DomainEvents);
+            await eventDispatcher.DispatchAsync(solicitud.DomainEvents);
 
-            await _repository.SaveAsync(solicitud);
+            repository.Add(solicitud);
+
+            SaveResult saveResult = await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return saveResult switch
+            {
+                SaveResult.Saved => RegistrarSolicitudDeIngresoOutcome.Registered,
+                SaveResult.AlreadyExists => RegistrarSolicitudDeIngresoOutcome.AlreadyRegistered,
+                _ => throw new UnreachableException()
+            };
         }
 
         private static DocumentoVentaCenabast? MapDocumentoCenabast(string? value) =>

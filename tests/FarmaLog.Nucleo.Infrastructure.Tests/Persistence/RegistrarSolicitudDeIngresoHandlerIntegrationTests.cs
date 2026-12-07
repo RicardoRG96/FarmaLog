@@ -14,7 +14,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
     [DoNotParallelize]
     public class RegistrarSolicitudDeIngresoHandlerIntegrationTests
     {
-        private static ServiceProvider CreateProvidere()
+        private static ServiceProvider CreateProvider()
         {
             FakeTimeProvider time = new(new DateTimeOffset(2026, 10, 16, 15, 0, 0, TimeSpan.Zero));
 
@@ -51,7 +51,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task RegistrarSolicitudDeIngresoHandler_Should_PersistASolicitudAndOutboxRow_When_CommandIsValid()
         {
             //Arrange
-            using ServiceProvider serviceProvider = CreateProvidere();
+            using ServiceProvider serviceProvider = CreateProvider();
 
             await using AsyncServiceScope scope = serviceProvider.CreateAsyncScope();
 
@@ -59,7 +59,7 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
                 scope.ServiceProvider.GetRequiredService<RegistrarSolicitudDeIngresoHandler>();
 
             //Act
-            await handler.Handle(CreateValidCommand());
+            await handler.HandleAsync(CreateValidCommand(), CancellationToken.None);
 
             //Assert
             await using NucleoDbContext readingContext = new(Options());
@@ -73,24 +73,27 @@ namespace FarmaLog.Nucleo.Infrastructure.Tests.Persistence
         public async Task RegistrarSolicitudDeIngresoHandler_Should_KeepASingleOutboxEntry_When_DeliveryIsDuplicated()
         {
             //Arrange
-            using ServiceProvider serviceProvider = CreateProvidere();
+            using ServiceProvider serviceProvider = CreateProvider();
 
             //Act
             await using (AsyncServiceScope firstScope = serviceProvider.CreateAsyncScope())
             {
                 await firstScope.ServiceProvider
                     .GetRequiredService<RegistrarSolicitudDeIngresoHandler>()
-                    .Handle(CreateValidCommand());
+                    .HandleAsync(CreateValidCommand(), CancellationToken.None);
             }
+
+            RegistrarSolicitudDeIngresoOutcome secondOutcome;
 
             await using (AsyncServiceScope secondScope = serviceProvider.CreateAsyncScope())
             {
-                await secondScope.ServiceProvider
+                secondOutcome = await secondScope.ServiceProvider
                     .GetRequiredService<RegistrarSolicitudDeIngresoHandler>()
-                    .Handle(CreateValidCommand());
+                    .HandleAsync(CreateValidCommand(), CancellationToken.None);
             }
 
             //Assert
+            Assert.AreEqual(RegistrarSolicitudDeIngresoOutcome.AlreadyRegistered, secondOutcome);
             await using NucleoDbContext readingContext = new(Options());
             Assert.HasCount(1, readingContext.Set<SolicitudDeIngresoPedido>());
             Assert.HasCount(1, readingContext.Set<OutboxEntry>());

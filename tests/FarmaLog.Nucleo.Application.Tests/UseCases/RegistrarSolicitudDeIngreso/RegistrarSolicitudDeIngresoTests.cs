@@ -1,4 +1,5 @@
-﻿using FarmaLog.Nucleo.Application.Tests.Doubles;
+﻿using FarmaLog.Nucleo.Application.Ports;
+using FarmaLog.Nucleo.Application.Tests.Doubles;
 using FarmaLog.Nucleo.Application.UseCases.RegistrarSolicitudDeIngreso;
 using FarmaLog.Nucleo.Domain.Common;
 using FarmaLog.Nucleo.Domain.Solicitudes;
@@ -9,6 +10,8 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarSolicitudDeIngreso
     [TestClass]
     public class RegistrarSolicitudDeIngresoTests
     {
+        private static readonly Guid SolicitudId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+
         private static RegistrarSolicitudDeIngresoCommand CreateValidCommand() =>
             new(
                 CodigoLaboratorio: "53",
@@ -24,61 +27,81 @@ namespace FarmaLog.Nucleo.Application.Tests.UseCases.RegistrarSolicitudDeIngreso
                 Urgencia: false,
                 Lineas: new[] { new LineaDeSolicitudCommand("SKU-1", 10, "DISPONIBLE", null) });
 
+        private static RegistrarSolicitudDeIngresoHandler CreateHandler(
+            InMemorySolicitudRepository repository,
+            UnitOfWorkSpy unitOfWork,
+            DomainEventDispatcherSpy eventDispatcher) =>
+            new(repository, new FixedClock(new DateOnly(2026, 8, 1)), new FixedIdGenerator(SolicitudId),
+                eventDispatcher, unitOfWork);
+
         [TestMethod]
-        public async Task RegistrarSolicitudDeIngreso_ShouldPersistSolicitudWithEstadoRecibida_When_CommandIsValid()
+        public async Task RegistrarSolicitudDeIngresoHandler_Should_AddASolicitudRecibidaAndSaveChanges_When_CommandIsValid()
         {
             //Arrange
             InMemorySolicitudRepository repository = new();
-            FixedClock clock = new(new DateOnly(2026, 8, 1));
-            FixedIdGenerator generator = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-            DomainEventDispatcherSpy eventDispatcher = new();
-            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
+            UnitOfWorkSpy unitOfWork = new();
+            RegistrarSolicitudDeIngresoHandler handler = CreateHandler(repository, unitOfWork, new DomainEventDispatcherSpy());
 
             //Act
-            await handler.Handle(CreateValidCommand());
+            RegistrarSolicitudDeIngresoOutcome outcome =
+                await handler.HandleAsync(CreateValidCommand(), CancellationToken.None);
 
             //Assert
-            Assert.HasCount(1, repository.Saved);
-            Assert.AreEqual(EstadoSolicitud.Recibida, repository.Saved[0].Estado);
+            Assert.AreEqual(RegistrarSolicitudDeIngresoOutcome.Registered, outcome);
+            SolicitudDeIngresoPedido solicitud = Assert.ContainsSingle(repository.Added);
+            Assert.AreEqual(EstadoSolicitud.Recibida, solicitud.Estado);
+            Assert.AreEqual(1, unitOfWork.SaveChangesCount);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudDeIngreso_Should_DeliverDomainEventsToDispatcher_When_CommandIsValid()
+        public async Task RegistrarSolicitudDeIngresoHandler_Should_DeliverDomainEventsToDispatcher_When_CommandIsValid()
         {
             //Arrange
-            InMemorySolicitudRepository repository = new();
-            FixedClock clock = new(new DateOnly(2026, 8, 1));
-            Guid id = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            FixedIdGenerator generator = new(id);
             DomainEventDispatcherSpy eventDispatcher = new();
-            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
+            RegistrarSolicitudDeIngresoHandler handler =
+                CreateHandler(new InMemorySolicitudRepository(), new UnitOfWorkSpy(), eventDispatcher);
 
             //Act
-            await handler.Handle(CreateValidCommand());
+            await handler.HandleAsync(CreateValidCommand(), CancellationToken.None);
 
             //Assert
             IDomainEvent domainEvent = Assert.ContainsSingle(eventDispatcher.Dispatched);
             SolicitudDeIngresoRegistrada registrada =
                 Assert.IsInstanceOfType<SolicitudDeIngresoRegistrada>(domainEvent);
-            Assert.AreEqual(id, registrada.SolicitudId);
+            Assert.AreEqual(SolicitudId, registrada.SolicitudId);
         }
 
         [TestMethod]
-        public async Task RegistrarSolicitudDeIngreso_Should_DispatchEventsBeforeSave_When_CommandIsValid()
+        public async Task RegistrarSolicitudDeIngresoHandler_Should_DispatchEventsBeforeSavingChanges_When_CommandIsValid()
         {
             //Arrange
-            InMemorySolicitudRepository repository = new();
-            FixedClock clock = new(new DateOnly(2026, 8, 1));
-            Guid id = Guid.Parse("11111111-1111-1111-1111-111111111111");
-            FixedIdGenerator generator = new(id);
-            DomainEventDispatcherSpy eventDispatcher = new(repository);
-            RegistrarSolicitudDeIngresoHandler handler = new(repository, clock, generator, eventDispatcher);
+            UnitOfWorkSpy unitOfWork = new();
+            DomainEventDispatcherSpy eventDispatcher = new(unitOfWork);
+            RegistrarSolicitudDeIngresoHandler handler =
+                CreateHandler(new InMemorySolicitudRepository(), unitOfWork, eventDispatcher);
 
             //Act
-            await handler.Handle(CreateValidCommand());
+            await handler.HandleAsync(CreateValidCommand(), CancellationToken.None);
 
             //Assert
-            Assert.AreEqual(0, eventDispatcher.SavedCountAtDispatch);
+            // La fila del outbox entra en la misma transacción que la solicitud
+            Assert.AreEqual(0, eventDispatcher.SaveChangesCountAtDispatch);
+        }
+
+        [TestMethod]
+        public async Task RegistrarSolicitudDeIngresoHandler_Should_ReturnAlreadyRegistered_When_TheDeliveryAlreadyExists()
+        {
+            //Arrange
+            UnitOfWorkSpy unitOfWork = new(SaveResult.AlreadyExists);
+            RegistrarSolicitudDeIngresoHandler handler =
+                CreateHandler(new InMemorySolicitudRepository(), unitOfWork, new DomainEventDispatcherSpy());
+
+            //Act
+            RegistrarSolicitudDeIngresoOutcome outcome =
+                await handler.HandleAsync(CreateValidCommand(), CancellationToken.None);
+
+            //Assert
+            Assert.AreEqual(RegistrarSolicitudDeIngresoOutcome.AlreadyRegistered, outcome);
         }
     }
 }
