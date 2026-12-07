@@ -5,7 +5,7 @@ Sistema que ingresa los pedidos de los laboratorios al ERP (D365) y reemplaza la
 ## 1. Vista de servicios
 
 ```mermaid
-flowchart LR
+flowchart TB
     OPS(["Operaciones<br/>sube la planilla"])
 
     subgraph S1["FarmaLog.Portal (Blazor Server)"]
@@ -20,8 +20,19 @@ flowchart LR
 
     subgraph S3["FarmaLog.Nucleo (Worker en Container Apps)"]
         W["RegistrarSolicitudWorker<br/>KEDA: 0 a 3 réplicas"]
+        RW["ResultadoReplicacionWorker"]
         AGG["Agregado<br/>SolicitudDeIngresoPedido"]
+        OP["OutboxPublisherWorker<br/>barre cada 5 segundos"]
     end
+
+    COLA2[["Cola replicar-pedido-d365<br/>MaxDelivery 5, Lock 1 min, dedup 10 min"]]
+
+    subgraph S4["FarmaLog.Replicacion (Azure Function)"]
+        F["ReplicarPedidoEnD365Function"]
+    end
+
+    ERP(["D365<br/>(hoy, D365 Fake)"])
+    TOPICO[["Tópico resultado-replicacion"]]
 
     DB[("Azure SQL farmalog-nucleo<br/>único dueño de los datos")]
     DLQ[["Dead-letter queue"]]
@@ -32,25 +43,35 @@ flowchart LR
     PIPE -->|"comando<br/>RegistrarSolicitudIngreso"| COLA
     COLA -->|"escala según<br/>mensajes en cola"| W
     W --> AGG --> DB
+    DB -->|"filas pendientes<br/>del outbox"| OP
+    OP -->|"comando<br/>ReplicarPedidoEnD365"| COLA2
+    COLA2 --> F
+    F -->|"HTTP"| ERP
+    F -->|"aceptada o rechazada"| TOPICO
+    TOPICO -->|"suscripción nucleo"| RW
+    RW --> AGG
     COLA -.->|"después de 3 intentos"| DLQ
 
     classDef actor fill:#FFFFFF,stroke:#424242,color:#212121
     classDef portal fill:#ECEFF1,stroke:#455A64,color:#1C2833
     classDef ingesta fill:#FFF3E0,stroke:#E65100,color:#3E2723
     classDef nucleo fill:#E3F2FD,stroke:#1565C0,color:#0D2A4A
+    classDef replicacion fill:#F3E5F5,stroke:#6A1B9A,color:#311B45
     classDef infra fill:#E8F5E9,stroke:#2E7D32,color:#1B3A1F
     classDef error fill:#FFEBEE,stroke:#C62828,color:#4A0E0E
 
     class OPS actor
     class UI portal
     class PIPE ingesta
-    class W,AGG nucleo
-    class COLA,DB infra
+    class W,RW,AGG,OP nucleo
+    class F,ERP replicacion
+    class COLA,COLA2,TOPICO,DB infra
     class DLQ error
 
     style S1 fill:#F7F9FA,stroke:#455A64,color:#1C2833
     style S2 fill:#FFF8F0,stroke:#E65100,color:#3E2723
     style S3 fill:#F3F9FE,stroke:#1565C0,color:#0D2A4A
+    style S4 fill:#FBF5FC,stroke:#6A1B9A,color:#311B45
 ```
 
 Cada frontera tiene su razón:
@@ -60,6 +81,8 @@ Cada frontera tiene su razón:
 | Portal ↔ Ingesta | HTTP sincrónico y no una cola, porque hay una persona esperando la respuesta en pantalla. Con un canal asíncrono tendría que inventar otro camino de vuelta solo para mostrar los errores. |
 | Ingesta ↔ Núcleo | Cola y no HTTP. Una vez aceptado el pedido, su registro no tiene por qué depender de que el Núcleo esté disponible en ese momento. Además permite escalar según la carga. |
 | Núcleo ↔ Azure SQL | El Núcleo es el único dueño de los datos. Ningún otro servicio escribe en esa base. |
+| Núcleo → Replicación | Cola, porque es un comando con un solo responsable. Sale por el outbox para que ninguna solicitud guardada quede sin enviarse. Ver [ADR-0005](../adr/0005-uso-outbox-transaccional.md). |
+| Replicación → Núcleo | Tópico, porque el resultado le interesa a más de uno. Hoy lo lee el Núcleo y más adelante lo leerán las notificaciones. Ver [ADR-0006](../adr/0006-replicacion-en-d365.md). |
 
 El ACL (`CodigosD365Mapper`) está dentro de Ingesta, en `Publishing/`, pero fuera de `Publishing/Contracts/`. Lo separé así a propósito: el traductor y lo que se traduce son cosas distintas.
 
@@ -95,6 +118,6 @@ El validador revisa en dos niveles. Las reglas de cabecera se evalúan una sola 
 
 ## 3. Lo que queda declarado
 
-- **Portal e Ingesta corren en local** contra recursos reales de Azure. Fue una decisión de alcance: el Worker ya muestra la parte de contenedores y despliegue, y repetirlo con los otros dos servicios no aportaba nada nuevo.
+- **Portal, Ingesta y Replicación corren en local** contra recursos reales de Azure. Desplegué primero el Worker, que ya muestra la parte de contenedores y escalado.
 - **Los contratos están duplicados** a ambos lados de la cola, a propósito. Ver [ADR-0002](../adr/0002-contratos-duplicados-por-servicio.md).
-- **La rebanada 2** (Replicación hacia D365 como Azure Function y el tópico `resultado-replicacion`) está diseñada pero queda fuera del alcance.
+- **D365 es un doble** (`FarmaLog.D365Fake`). Imita las respuestas del ERP real: acepta, rechaza con motivos, avisa que un pedido ya existe y puede simular una caída.
