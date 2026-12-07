@@ -32,9 +32,14 @@ namespace FarmaLog.Nucleo.Application.UseCases.RegistrarResultadoDeReplicacion
                     throw new UnreachableException();
             }
 
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            SaveResult saveResult = await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            return RegistrarResultadoDeReplicacionOutcome.Registered;
+            return saveResult switch
+            {
+                SaveResult.Saved => RegistrarResultadoDeReplicacionOutcome.Registered,
+                // Un cambio de estado no toca el índice único (Laboratorio, Delivery)
+                _ => throw new UnreachableException()
+            };
         }
     }
 }
